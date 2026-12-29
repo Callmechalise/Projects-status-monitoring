@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build Tracker</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    main { max-width: 56rem; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+    .box, section { padding: 1rem; background: #fff; border: 1px solid #d5d9e0; border-radius: 0.5rem; }
+    .box strong { display: block; font-size: 1.5rem; line-height: 1.3; }
+    .box span, .due, .detail { color: #55606f; }
+    progress { width: 100%; height: 0.75rem; accent-color: #1f7a45; }
+    section { margin-top: 1rem; }
+    section.next { border: 2px solid #1f5fbf; }
+    .heading { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: space-between; }
+    h2 { font-size: 1.0625rem; }
+    ul { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+    li { display: grid; grid-template-columns: 7.5rem 3rem 1fr; gap: 0 0.75rem; padding: 0.5rem 0; border-top: 1px solid #e6e9ee; }
+    .status { justify-self: start; align-self: start; padding: 0 0.6rem; font-size: 0.875rem; border-radius: 1rem; background: #e6e9ee; }
+    .status.done { color: #fff; background: #1f7a45; }
+    .status.in-progress { color: #fff; background: #1f5fbf; }
+    .status.blocked, .late { color: #fff; background: #b3261e; }
+    .late { padding: 0 0.5rem; border-radius: 0.25rem; }
+    .detail { grid-column: 3; font-size: 0.875rem; }
+    summary { cursor: pointer; }
+    @media (max-width: 40rem) {
+      .summary { grid-template-columns: 1fr; }
+      li { grid-template-columns: 3rem 1fr; }
+      .status { grid-column: 2; grid-row: 2; }
+      .detail { grid-column: 2; }
+    }
+  </style>
+</head>
+<body>
+  <header><h1>Build Tracker</h1></header>
+  <main id="tracker"></main>
+  <script>
+// The lead reads this page; Claude works from tracker.md. Update both: tests/tracker.test.js fails if they differ.
+// status: "Not started", "In progress", "Blocked" (say why in notes) or "Done" (say how in checked).
+const FEATURES = [
+  { id: "F01", step: "S2", name: "Add, edit, delete project", status: "Done", code: "index.html, js/app.js, js/store.js", checked: "29 Dec, Brave: add, edit, delete; blank title or no leader is refused; dismissing the confirmation keeps the project; a category typed under Other is saved to the list and survives a restart", notes: "" },
+  { id: "F02", step: "S2", name: "Team details", status: "Done", code: "index.html, js/app.js, js/store.js", checked: "29 Dec, Brave: members, roles, phones, leader and mentor save and survive a restart", notes: "" },
+  { id: "F03", step: "S3", name: "Milestone checklist", status: "Done", code: "index.html, js/app.js", checked: "29 Dec, Brave: ticking records the date, updates progress and survives a restart; unticking clears the date; a failed save leaves the box unticked", notes: "" },
+  { id: "F04", step: "S3", name: "Progress bar", status: "Done", code: "js/logic.js, js/app.js, css/style.css", checked: "29 Dec, Brave: weighted percentage shows on the list and project screens", notes: "" },
+  { id: "F05", step: "S3", name: "Automatic status", status: "Done", code: "js/logic.js, js/app.js, css/style.css", checked: "29 Dec: node tests/logic.test.js covers every status rule and its date limits; all four statuses seen in Brave", notes: "" },
+  { id: "F06", step: "S4", name: "Update log", status: "Done", code: "index.html, js/app.js", checked: "29 Dec, Brave: dated notes save, newest first; last updated changes; blank notes are refused", notes: "" },
+  { id: "F07", step: "S4", name: "Problems and help", status: "Done", code: "index.html, js/app.js, js/logic.js", checked: "29 Dec, Brave: added with a type and blocking mark; an open blocker turns the project Blocked; resolving it clears that", notes: "" },
+  { id: "F08", step: "S4", name: "Proof links", status: "Done", code: "index.html, js/app.js, js/logic.js", checked: "29 Dec, Brave: labelled links are set to open in a new tab; anything but http or https is refused; node tests/logic.test.js", notes: "" },
+  { id: "F09", step: "S5", name: "Dashboard", status: "Done", code: "index.html, js/app.js, js/logic.js, css/style.css", checked: "29 Dec, Brave: status counts, average progress and days left; node tests/logic.test.js checks the numbers", notes: "" },
+  { id: "F10", step: "S5", name: "Needs attention list", status: "Done", code: "js/app.js, js/logic.js", checked: "29 Dec, Brave: Blocked first, then At risk, each with its reason; order covered by node tests/logic.test.js", notes: "" },
+  { id: "F11", step: "S2", name: "Project list", status: "Done", code: "js/app.js, css/style.css", checked: "29 Dec, Brave: table from 1025 px, cards up to 1024 px, no sideways scrolling", notes: "" },
+  { id: "F12", step: "S1", name: "Saved data", status: "Done", code: "index.html, js/store.js, js/app.js", checked: "29 Dec: node tests/store.test.js; project entered in the form survived a Brave restart, opened from disk", notes: "" },
+  { id: "F13", step: "S6", name: "Backup and restore", status: "Done", code: "js/store.js, js/app.js, index.html", checked: "29 Dec, Brave: a backup restores exactly (also restored in Firefox); restoring asks first; damaged files are refused; unreadable saved data can be recovered; node tests/store.test.js", notes: "" },
+  { id: "F14", step: "S6", name: "Responsive layout", status: "Done", code: "css/style.css, js/app.js", checked: "29 Dec, Brave: 6 screens at 7 widths from 360 to 1920 px with very long text, no sideways scrolling; Firefox at 360 and 1366 px", notes: "" },
+  { id: "F15", step: "S7", name: "Search", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F16", step: "S7", name: "Filter and sort", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F17", step: "S8", name: "CSV import", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F18", step: "S8", name: "Quick contact", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F19", step: "S8", name: "Edit milestone settings", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F20", step: "S7", name: "Backup reminder", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F21", step: "S9", name: "Summary report", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F22", step: "S9", name: "CSV export", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F23", step: "S9", name: "Dark mode", status: "Not started", code: "", checked: "", notes: "" },
+];
+
+const STEPS = [
+  { id: 'S1', name: 'Data and saving', priority: 'P0', due: '2026-12-29' },
+  { id: 'S2', name: 'Projects', priority: 'P0', due: '2026-12-30' },
+  { id: 'S3', name: 'Progress and status', priority: 'P0', due: '2026-12-30' },
+  { id: 'S4', name: 'Updates, problems and links', priority: 'P0', due: '2026-12-31' },
+  { id: 'S5', name: 'Dashboard', priority: 'P0', due: '2026-12-31' },
+  { id: 'S6', name: 'Backup and responsive check', priority: 'P0', due: '2027-01-01' },
+  { id: 'S7', name: 'Reminder, search, filter and sort', priority: 'P1', due: '2027-01-06' },
+  { id: 'S8', name: 'Contact, settings and CSV import', priority: 'P1', due: '2027-01-06' },
+  { id: 'S9', name: 'Extras', priority: 'P2', due: '2027-01-06' },
+];
+const PRIORITY = { P0: 'Must have', P1: 'Should have', P2: 'Nice to have' };
+const FEST = '2027-01-14';
+
+const today = new Date().toLocaleDateString('en-CA');
+const isDone = (feature) => feature.status === 'Done';
+const inStep = (step) => FEATURES.filter((feature) => feature.step === step.id);
+const showDate = (date) => new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function bar(features) {
+  const node = el('progress', '');
+  node.max = features.length;
+  node.value = features.filter(isDone).length;
+  node.setAttribute('aria-label', `${node.value} of ${node.max} done`);
+  return node;
+}
+
+function featureRow(feature) {
+  const row = el('li', '',
+    el('span', `status ${feature.status.toLowerCase().replace(' ', '-')}`, feature.status),
+    el('span', 'due', feature.id), el('span', '', feature.name));
+  if (feature.notes) row.append(el('div', 'detail', feature.notes));
+  if (feature.checked || feature.code) {
+    row.append(el('details', 'detail', el('summary', '', 'How it was checked'),
+      el('div', '', feature.checked), el('div', '', `Code: ${feature.code}`)));
+  }
+  return row;
+}
+
+const next = STEPS.find((step) => !inStep(step).every(isDone));
+const must = FEATURES.filter((feature) => STEPS.find((step) => step.id === feature.step).priority === 'P0');
+const daysLeft = Math.max(0, Math.round((Date.parse(FEST) - Date.parse(today)) / 86400000));
+
+document.getElementById('tracker').append(
+  el('div', 'summary',
+    el('div', 'box', el('span', '', 'Must-have features'), el('strong', '', `${must.filter(isDone).length} of ${must.length} done`), bar(must)),
+    el('div', 'box', el('span', '', 'All features'), el('strong', '', `${FEATURES.filter(isDone).length} of ${FEATURES.length} done`), bar(FEATURES)),
+    el('div', 'box', el('span', '', 'Days to fest'), el('strong', '', String(daysLeft)), el('span', '', showDate(FEST)))),
+  ...STEPS.map((step) => {
+    const done = inStep(step).every(isDone);
+    const late = !done && step.due < today;
+    return el('section', step === next ? 'next' : '',
+      el('div', 'heading',
+        el('h2', '', `${step === next ? 'Next: ' : ''}${step.id} ${step.name}`),
+        el('span', 'due', `${PRIORITY[step.priority]} · `, el('span', late ? 'late' : '', done ? 'Finished' : `${late ? 'Late, was due' : 'Due'} ${showDate(step.due)}`))),
+      el('ul', '', ...inStep(step).map(featureRow)));
+  }));
+  </script>
+</body>
+</html>

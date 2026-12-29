@@ -1,0 +1,393 @@
+let state;
+let drawnOn;
+
+const app = document.getElementById('app');
+const errorBox = document.getElementById('error');
+
+function showError(message) {
+  errorBox.textContent = message;
+  errorBox.hidden = false;
+  errorBox.scrollIntoView({ block: 'nearest' });
+}
+
+// Children are added as text nodes, so saved text never runs as HTML.
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+}
+
+// Every change goes through here: if the save fails, the state on screen stays as it was.
+function commit(change) {
+  return replaceState(() => {
+    const next = structuredClone(state);
+    change(next);
+    return next;
+  });
+}
+
+function replaceState(makeNext) {
+  errorBox.hidden = true;
+  try {
+    const next = makeNext();
+    saveState(next);
+    state = next;
+    return true;
+  } catch (error) {
+    showError(`Not saved. ${error.message}`);
+    return false;
+  }
+}
+
+function showDate(date) {
+  return new Date(`${date}T00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
+function statusBadge({ name }) {
+  return el('span', { class: `badge ${name.toLowerCase().replace(' ', '-')}` }, name);
+}
+
+function progressBar(project) {
+  const percent = projectProgress(project, state.settings.milestones);
+  return el('div', { class: 'progress' },
+    el('progress', { max: 100, value: percent, 'aria-label': 'Progress' }), `${percent}%`);
+}
+
+function renderDashboard() {
+  const { counts, average, daysLeft, attention } = dashboardSummary(state.projects, state.settings, today());
+  const box = (label, ...content) => el('section', {}, el('div', { class: 'muted' }, label), ...content);
+  const items = attention.map(({ project, status }) => el('li', {},
+    el('div', { class: 'heading' }, statusBadge(status), el('a', { href: `#/project/${project.id}` }, project.title)),
+    ...status.reasons.map((reason) => el('div', {}, reason))));
+  app.replaceChildren(
+    el('div', { class: 'top' }, el('h2', {}, 'Dashboard'), el('a', { class: 'button primary', href: '#/new' }, 'Add project')),
+    el('div', { class: 'boxes' },
+      box('Days left', el('strong', {}, String(daysLeft)), `to ${showDate(state.settings.festDate)}`),
+      box('Projects', el('strong', {}, String(state.projects.length))),
+      box('Average progress', el('strong', {}, `${average}%`)),
+      ...Object.entries(counts).map(([name, count]) => el('section', {}, statusBadge({ name }), el('strong', {}, String(count))))),
+    el('section', {}, el('h3', {}, `Needs attention (${attention.length})`),
+      items.length ? el('ul', { class: 'log' }, ...items)
+        : el('p', {}, state.projects.length ? 'No project needs attention today.' : 'No projects yet.')));
+}
+
+function renderList() {
+  const top = el('div', { class: 'top' },
+    el('h2', {}, `Projects (${state.projects.length})`),
+    el('a', { class: 'button primary', href: '#/new' }, 'Add project'));
+  if (!state.projects.length) {
+    app.replaceChildren(top, el('p', {}, 'No projects yet.'));
+    return;
+  }
+
+  // Explicit roles: the phone layout changes display, which can drop table semantics.
+  const columns = ['Title', 'Status', 'Progress', 'Category', 'Leader', 'Phone', 'Mentor', 'Actions'];
+  const rows = state.projects.map((project) => {
+    const leader = project.members.find((member) => member.isLeader);
+    const remove = el('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${project.title}` }, 'Delete');
+    remove.addEventListener('click', () => deleteProject(project));
+    const actions = el('div', { class: 'actions' },
+      el('a', { class: 'button', href: `#/edit/${project.id}`, 'aria-label': `Edit ${project.title}` }, 'Edit'), remove);
+    const cells = [
+      el('a', { href: `#/project/${project.id}` }, project.title),
+      statusBadge(projectStatus(project, state.settings.milestones, today())),
+      progressBar(project),
+      project.category, leader?.name, leader?.phone, project.mentor, actions,
+    ];
+    return el('tr', { role: 'row' },
+      ...cells.map((cell, i) => el('td', { role: 'cell', 'data-label': columns[i] }, cell || '-')));
+  });
+  app.replaceChildren(top, el('table', { role: 'table' },
+    el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
+      ...columns.map((name) => el('th', { role: 'columnheader', scope: 'col' }, name)))),
+    el('tbody', { role: 'rowgroup' }, ...rows)));
+}
+
+function deleteProject({ id, title }) {
+  if (!confirm(`Delete "${title}" and everything recorded for it? This cannot be undone.`)) return;
+  commit((next) => { next.projects = next.projects.filter((project) => project.id !== id); });
+  render();
+}
+
+function findProject(data, id) {
+  const project = data.projects.find((item) => item.id === id);
+  if (!project) throw new Error('This project was deleted in another tab.');
+  return project;
+}
+
+function updateProject(id, change) {
+  const saved = commit((next) => change(findProject(next, id)));
+  render();
+  return saved;
+}
+
+function setMilestone(projectId, milestoneId, done) {
+  updateProject(projectId, (project) => {
+    const milestone = project.milestones.find(({ id }) => id === milestoneId);
+    milestone.done = done;
+    milestone.doneOn = done ? today() : null;
+    if (done) project.lastUpdatedOn = today();
+  });
+  document.getElementById(milestoneId)?.focus();
+}
+
+// Reuses the form already on screen, so redrawing the page keeps half-typed text.
+function addForm(kind, projectId, add) {
+  const id = `${kind}-${projectId}`;
+  const existing = document.getElementById(id);
+  if (existing) return existing;
+  const form = document.getElementById(`${kind}-template`).content.cloneNode(true).querySelector('form');
+  form.id = id;
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const fields = Object.fromEntries([...new FormData(form)].map(([name, value]) => [name, value.trim()]));
+    const saved = updateProject(projectId, (project) => {
+      if (Object.values(fields).includes('')) throw new Error('Fill in every field.');
+      add(project, fields);
+      project.lastUpdatedOn = today();
+    });
+    if (saved) form.reset();
+  });
+  return form;
+}
+
+function milestoneSection(project) {
+  return el('section', {}, el('h3', {}, 'Milestones'), ...state.settings.milestones.map(({ id, name, weight, targetDate }) => {
+    const { done, doneOn } = project.milestones.find((milestone) => milestone.id === id);
+    const box = el('input', { type: 'checkbox', id });
+    box.checked = done;
+    box.addEventListener('change', () => setMilestone(project.id, id, box.checked));
+    return el('label', { class: 'milestone' }, box, el('span', {}, `${name} (${weight}%)`),
+      el('span', { class: 'muted' }, done ? `Done ${showDate(doneOn)}` : `Due ${showDate(targetDate)}`));
+  }));
+}
+
+function updateSection(project) {
+  const form = addForm('note', project.id, ({ updates }, { note }) => updates.push({ date: today(), note }));
+  const items = project.updates.toReversed().map(({ date, note }) =>
+    el('li', {}, el('div', { class: 'muted' }, showDate(date)), el('div', { class: 'multiline' }, note)));
+  return el('section', {}, el('h3', {}, 'Updates'), form, el('ul', { class: 'log' }, ...items));
+}
+
+function problemSection(project) {
+  const form = addForm('problem', project.id, ({ problems }, { text, type, blocking }) => problems.push({
+    id: crypto.randomUUID(), text, type, blocking: Boolean(blocking), status: 'open', createdOn: today(), resolvedOn: null,
+  }));
+  const isOpen = (problem) => problem.status === 'open';
+  const sorted = [...project.problems.filter(isOpen), ...project.problems.filter((problem) => !isOpen(problem))];
+  const items = sorted.map((problem) => {
+    const { id, text, type, blocking, createdOn, resolvedOn } = problem;
+    const dates = isOpen(problem) ? `since ${showDate(createdOn)}` : `resolved ${showDate(resolvedOn)}`;
+    const item = el('li', {}, el('div', {}, text), el('div', { class: 'muted' }, `${type}, ${dates}`));
+    if (!isOpen(problem)) return item;
+    if (blocking) item.prepend(el('span', { class: 'badge blocked' }, 'Blocking'));
+    const resolve = el('button', { type: 'button', 'aria-label': `Resolve ${text}` }, 'Resolve');
+    resolve.addEventListener('click', () => updateProject(project.id, (target) => {
+      Object.assign(target.problems.find((other) => other.id === id), { status: 'resolved', resolvedOn: today() });
+      target.lastUpdatedOn = today();
+    }));
+    item.append(resolve);
+    return item;
+  });
+  return el('section', {}, el('h3', {}, 'Problems and help'), form, el('ul', { class: 'log' }, ...items));
+}
+
+function linkSection(project) {
+  const form = addForm('link', project.id, ({ links }, { label, url }) => {
+    if (!isWebUrl(url)) throw new Error('A link must start with http:// or https://.');
+    links.push({ label, url });
+  });
+  const items = project.links.map(({ label, url }) => {
+    const remove = el('button', { type: 'button', 'aria-label': `Remove ${label}` }, 'Remove');
+    remove.addEventListener('click', () => {
+      if (!confirm(`Remove the link "${label}"?`)) return;
+      updateProject(project.id, (target) => {
+        const index = target.links.findIndex((link) => link.label === label && link.url === url);
+        if (index >= 0) target.links.splice(index, 1);
+      });
+    });
+    const link = isWebUrl(url) ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, label) : label;
+    return el('li', { class: 'top' }, link, remove);
+  });
+  return el('section', {}, el('h3', {}, 'Proof of work'), form, el('ul', { class: 'log' }, ...items));
+}
+
+function teamSection(project) {
+  const team = project.members.map(({ name, role, phone, isLeader }) =>
+    el('li', {}, [name, isLeader && 'Leader', role, phone].filter(Boolean).join(' · ')));
+  return el('section', {}, el('h3', {}, 'Team'), el('ul', {}, ...team),
+    el('p', {}, `Mentor: ${project.mentor || '-'}`), el('p', {}, `Category: ${project.category || '-'}`),
+    ...(project.description ? [el('p', { class: 'multiline' }, project.description)] : []));
+}
+
+function renderDetail(project) {
+  const status = projectStatus(project, state.settings.milestones, today());
+  const focused = document.activeElement;
+  app.replaceChildren(
+    el('p', {}, el('a', { class: 'button', href: '#/projects' }, 'All projects')),
+    el('div', { class: 'top' }, el('h2', {}, project.title),
+      el('a', { class: 'button', href: `#/edit/${project.id}` }, 'Edit details')),
+    el('section', {}, statusBadge(status), ...status.reasons.map((reason) => el('p', {}, reason)), progressBar(project),
+      el('p', { class: 'muted' }, project.lastUpdatedOn ? `Last updated ${showDate(project.lastUpdatedOn)}` : `No updates since it was added on ${showDate(project.addedOn)}`)),
+    el('div', { class: 'columns' },
+      el('div', {}, milestoneSection(project), updateSection(project)),
+      el('div', {}, problemSection(project), linkSection(project), teamSection(project))));
+  if (focused.isConnected) focused.focus();
+}
+
+function renderForm(project) {
+  const form = document.getElementById('form-template').content.cloneNode(true).querySelector('form');
+  const fields = form.elements;
+  const members = form.querySelector('#members');
+
+  function addMember(member = {}) {
+    const row = document.getElementById('member-template').content.cloneNode(true).querySelector('.member');
+    for (const key of ['name', 'role', 'phone']) row.querySelector(`.${key}`).value = member[key] ?? '';
+    row.querySelector('[type=radio]').checked = Boolean(member.isLeader);
+    row.querySelector('.remove').addEventListener('click', () => {
+      row.remove();
+      if (!members.children.length) addMember({ isLeader: true });
+    });
+    members.append(row);
+    return row;
+  }
+
+  form.querySelector('h2').textContent = project ? 'Edit project' : 'Add project';
+  // Keep a category that was since removed from settings, or saving would clear it.
+  const categories = new Set([...state.settings.categories, project?.category, 'Other'].filter(Boolean));
+  fields.category.append(...[...categories].map((name) => el('option', { value: name }, name)));
+  for (const key of ['title', 'category', 'description', 'mentor']) fields[key].value = project?.[key] ?? '';
+  const newCategory = form.querySelector('#new-category');
+  newCategory.hidden = fields.category.value !== 'Other';
+  fields.category.addEventListener('change', () => {
+    newCategory.hidden = fields.category.value !== 'Other';
+    if (!newCategory.hidden) fields.newCategory.focus();
+  });
+  (project?.members ?? [{ isLeader: true }]).forEach(addMember);
+  form.querySelector('#add-member').addEventListener('click', () => addMember().querySelector('.name').focus());
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const details = {
+      title: fields.title.value.trim(),
+      category: fields.category.value,
+      description: fields.description.value.trim(),
+      mentor: fields.mentor.value.trim(),
+      members: [...members.children].map((row) => ({
+        name: row.querySelector('.name').value.trim(),
+        role: row.querySelector('.role').value.trim(),
+        phone: row.querySelector('.phone').value.trim(),
+        isLeader: row.querySelector('[type=radio]').checked,
+      })),
+    };
+    const saved = commit((next) => {
+      if (details.category === 'Other') details.category = addCategory(next.settings, fields.newCategory.value);
+      if (!project) {
+        next.projects.push(newProject(details, next.settings));
+        return;
+      }
+      Object.assign(findProject(next, project.id), details);
+    });
+    if (saved) location.hash = '#/projects';
+  });
+
+  app.replaceChildren(form);
+  fields.title.focus();
+}
+
+function download(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+async function restoreBackup(file) {
+  let data;
+  try {
+    data = parseData(await file.text());
+  } catch (error) {
+    showError(`Not restored, so nothing was changed. "${file.name}" is not a usable backup. ${error.message}`);
+    return;
+  }
+  const current = state ? `the ${state.projects.length} projects saved here` : 'the unreadable data saved here';
+  if (!confirm(`Replace ${current} with the ${data.projects.length} projects in "${file.name}"? This cannot be undone.`)) return;
+  if (!replaceState(() => data)) return;
+  location.hash = '#/';
+  render();
+}
+
+function restoreSection() {
+  const input = el('input', { type: 'file', accept: '.json,application/json' });
+  input.addEventListener('change', async () => {
+    if (input.files.length) await restoreBackup(input.files[0]);
+    input.value = '';
+  });
+  return el('section', {}, el('h3', {}, 'Restore a backup'),
+    el('p', {}, 'This replaces everything saved in this browser. You are asked to confirm first.'),
+    el('label', {}, 'Backup file', input));
+}
+
+function renderSettings() {
+  const save = el('button', { type: 'button', class: 'primary' }, 'Download backup');
+  save.addEventListener('click', () => download(JSON.stringify(state, null, 2), `showcase-backup-${today()}.json`));
+  app.replaceChildren(
+    el('div', { class: 'top' }, el('h2', {}, 'Settings')),
+    el('section', {}, el('h3', {}, 'Back up'),
+      el('p', {}, 'Data is saved only in this browser. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save),
+    restoreSection());
+}
+
+// Shown when saved data is unreadable: the only ways forward are keeping a copy and restoring a backup.
+function renderRecovery() {
+  const save = el('button', { type: 'button' }, 'Download the unreadable data');
+  save.addEventListener('click', () => download(localStorage.getItem(STORAGE_KEY), `showcase-unreadable-${today()}.json`));
+  app.replaceChildren(el('section', {}, el('h3', {}, 'Keep a copy first'), save), restoreSection());
+}
+
+function render() {
+  drawnOn = today();
+  const [, view, id] = location.hash.split('/');
+  const project = state.projects.find((item) => item.id === id);
+  if (view === 'new') renderForm();
+  else if (view === 'edit' && project) renderForm(project);
+  else if (view === 'project' && project) renderDetail(project);
+  else if (view === 'projects') renderList();
+  else if (view === 'settings') renderSettings();
+  else renderDashboard();
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === (location.hash || '#/')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+function load() {
+  try {
+    state = loadState();
+    errorBox.hidden = true;
+    return true;
+  } catch (error) {
+    state = null;
+    showError(`Saved data could not be read, so nothing was changed. ${error.message}`);
+    renderRecovery();
+    return false;
+  }
+}
+
+// Another tab saved: load it, or this tab's next save would overwrite it. The add/edit form is left alone.
+addEventListener('storage', (event) => {
+  if (event.key === STORAGE_KEY && load() && !document.getElementById('project-form')) render();
+});
+
+addEventListener('hashchange', () => {
+  if (!state) return;
+  errorBox.hidden = true;
+  render();
+});
+
+// A page left open overnight would keep showing yesterday's status.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && state && drawnOn !== today() && !document.getElementById('project-form')) render();
+});
+
+if (load()) render();

@@ -1,0 +1,119 @@
+# PRD: Project Showcase Tracker
+
+**Linked docs:** [Feature list](featurelist.md) (what) · [Plan](plan.md) (when and how) · [Tracker](tracker.md) (current state)
+
+**Owner:** Showcase lead (also the builder and only user)
+**Fest date:** Thu 14 January 2027
+**Written:** 29 December 2026
+
+## 1. Problem
+About 30 project teams are preparing for the showcase. The lead needs to know how each one is progressing, which are stuck and which need attention, early enough to act before the fest.
+
+## 2. Goal
+A simple, responsive web tracker that answers, within a minute:
+1. Which projects need my attention today?
+2. How far along is each project?
+3. What help does each team need?
+
+### Success measures
+- All projects entered by 2 January.
+- No project goes more than 3 days without an update.
+- Logging one update takes under 1 minute on a phone.
+- By 13 January, every project is Ready or has a known fallback plan.
+
+## 3. User
+One user: the showcase lead. Teams do not log in. The lead collects updates by visit, call or chat and enters them.
+
+## 4. Scope
+**In scope (before the fest):** project and team details, milestones and progress, problems and help requests, proof-of-work links, dashboard, search and filters, backup.
+
+**Out of scope:** logins and accounts, team self-service, judging and scoring, fest-day stall management, file uploads, automatic notifications, a backend server.
+
+## 5. Core workflow
+1. Add projects (by form or CSV import).
+2. Open the dashboard. Projects needing attention are listed first.
+3. Talk to a team.
+4. Open the project, tick milestones, add a note, log or resolve problems.
+5. Export a backup at the end of the day.
+
+## 6. Milestones and progress
+Every project uses the same five milestones. The dates are editable defaults.
+
+| # | Milestone | Weight | Target date |
+|---|-----------|--------|-------------|
+| 1 | Idea and scope fixed | 10% | 1 Jan |
+| 2 | Design and materials ready | 15% | 4 Jan |
+| 3 | Core build working | 40% | 8 Jan |
+| 4 | Tested and bugs fixed | 20% | 11 Jan |
+| 5 | Demo ready (poster, pitch, demo) | 15% | 13 Jan |
+
+Progress is the sum of the weights of completed milestones.
+
+## 7. Status rules
+Status is calculated, not typed. The first matching rule wins.
+
+| Status | Rule | Colour |
+|--------|------|--------|
+| Ready | All milestones done | Blue |
+| Blocked | At least one open problem marked "blocking" | Red |
+| At risk | An unfinished milestone is past its target date, or no update for more than 3 days | Amber |
+| On track | Everything else | Green |
+
+For a new project, the 3 days count from the date it was added. Each status also shows its name as text, so colour is not the only signal.
+
+## 8. Screens
+1. **Dashboard:** count of projects per status, average progress, days left, "Needs attention" list.
+2. **Projects:** cards on phones, table on laptops, with search, filter and sort.
+3. **Project detail:** team, milestones, problems, links, update history.
+4. **Add/Edit project:** one short form.
+5. **Settings:** milestone dates, categories, export and import.
+
+## 9. Data model
+```
+Project {
+  id, title, category, description, mentor, addedOn, lastUpdatedOn
+  members:    [{ name, role, phone, isLeader }]
+  milestones: [{ id, done, doneOn }]
+  problems:   [{ id, text, type, blocking, status, createdOn, resolvedOn }]
+  links:      [{ label, url }]      // GitHub, Drive photos, demo video
+  updates:    [{ date, note }]
+}
+Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories }
+```
+
+## 10. Technical approach
+- Plain HTML, CSS and JavaScript. No framework and no build step.
+- Data is saved in the browser (`localStorage`).
+- JSON export and import for backup and for moving data between devices.
+- Hosted free on GitHub Pages, or opened directly on the laptop.
+
+**Limitation:** data does **not** sync between phone and laptop. Pick one as the main device. Clearing browser data erases everything not exported. If you need both devices daily, add a hosted database with a login before building, since it changes the storage layer.
+
+## 11. Non-functional requirements
+- Works from 360 px wide screens to desktop.
+- Loads in under 2 seconds on a normal connection.
+- Buttons are easy to tap, and text is readable without zooming.
+- Text typed or imported is shown as plain text, never run as HTML.
+- No real student names or phone numbers are committed to the GitHub repository.
+
+## 12. Timeline
+| Dates | Work |
+|-------|------|
+| 29 Dec to 1 Jan | Build the must-have features |
+| 2 Jan | Enter all projects and start using it |
+| 3 to 6 Jan | Add should-have features if time allows |
+| 7 to 13 Jan | Use only; fix bugs, no new features |
+| 14 Jan | Fest |
+
+## 13. Risks
+| Risk | Mitigation |
+|------|------------|
+| Building eats into monitoring time | Ship must-haves by 1 Jan |
+| Data lost | Export daily; show a reminder |
+| Updates go stale | "Needs attention" list flags them |
+| Teams report optimistic progress | Ask for a photo, commit or video before ticking a milestone |
+
+## 14. Assumptions to confirm
+- One main device is enough.
+- All projects share the same milestones.
+- Proof of work is stored as links, not uploaded files.

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Showcase Tracker</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Project Showcase Tracker</h1>
+    <nav><a href="#/">Dashboard</a><a href="#/projects">Projects</a><a href="#/settings">Settings</a></nav>
+  </header>
+  <p id="error" role="alert" hidden></p>
+  <main id="app"></main>
+
+  <template id="form-template">
+    <form id="project-form">
+      <h2></h2>
+      <label>Title
+        <input name="title" required pattern=".*\S.*" title="Enter a project title">
+      </label>
+      <label>Category
+        <select name="category"><option value="">Not set</option></select>
+      </label>
+      <label id="new-category" hidden>New category (saved to the list for every project)
+        <input name="newCategory">
+      </label>
+      <label>Description
+        <textarea name="description" rows="3"></textarea>
+      </label>
+      <label>Mentor
+        <input name="mentor">
+      </label>
+      <fieldset>
+        <legend>Team (mark one member as leader)</legend>
+        <div id="members"></div>
+        <button type="button" id="add-member">Add member</button>
+      </fieldset>
+      <div class="actions">
+        <button class="primary">Save project</button>
+        <a class="button" href="#/projects">Cancel</a>
+      </div>
+    </form>
+  </template>
+
+  <template id="member-template">
+    <div class="member">
+      <label>Name
+        <input class="name" required pattern=".*\S.*" title="Enter a name">
+      </label>
+      <label>Role
+        <input class="role">
+      </label>
+      <label>Phone
+        <input class="phone" type="tel">
+      </label>
+      <label class="leader"><input type="radio" name="leader" required> Leader</label>
+      <button type="button" class="remove">Remove</button>
+    </div>
+  </template>
+
+  <template id="note-template">
+    <form>
+      <label>New update
+        <textarea name="note" rows="2" required></textarea>
+      </label>
+      <div><button class="primary">Add update</button></div>
+    </form>
+  </template>
+
+  <template id="problem-template">
+    <form>
+      <label>New problem or help request
+        <input name="text" required>
+      </label>
+      <label>Type
+        <select name="type">
+          <option value="hardware">Hardware</option>
+          <option value="budget">Budget</option>
+          <option value="technical">Technical</option>
+          <option value="team">Team</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="blocking"> Blocking: the team cannot continue until this is solved</label>
+      <div><button class="primary">Add problem</button></div>
+    </form>
+  </template>
+
+  <template id="link-template">
+    <form>
+      <label>Label
+        <input name="label" required placeholder="GitHub, photos, demo video">
+      </label>
+      <label>Link
+        <input name="url" type="url" required pattern="[hH][tT][tT][pP][sS]?://.+" title="Start with https://" placeholder="https://">
+      </label>
+      <div><button class="primary">Add link</button></div>
+    </form>
+  </template>
+
+  <script src="js/store.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
