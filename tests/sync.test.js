@@ -48,7 +48,7 @@ const sync = async () => {
 };
 
 (async () => {
-  while (run('syncing')) await new Promise(setImmediate); // the sync that runs when the page opens
+  await run('running'); // the sync that runs when the page opens
   run("syncBox.textContent = ''");
   add('One');
   add('Two');
@@ -69,6 +69,12 @@ const sync = async () => {
   await sync();
   assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four']);
 
+  // A second call waits for the running sync and its extra round, so sign-out never warns too early.
+  run('sync()');
+  add('Late');
+  await sync();
+  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Late']);
+
   // The phone saves between this device's read and write: both changes survive.
   add('Five');
   online.beforeWrite = () => {
@@ -78,8 +84,13 @@ const sync = async () => {
     online.version += 1;
   };
   await sync();
-  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Five']);
+  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Late', 'Five']);
   assert.strictEqual(JSON.parse(online.text).projects[0].mentor, 'From phone');
+
+  // The offline copy must hold every file the page loads.
+  const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
+  const worker = readFileSync(join(__dirname, '..', 'sw.js'), 'utf8');
+  for (const [, file] of html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) assert.ok(worker.includes(`'${file}'`), file);
 
   console.log('sync tests passed');
 })().catch((error) => {

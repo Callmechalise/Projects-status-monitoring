@@ -2,7 +2,7 @@
 const SYNCED_KEY = 'showcase-synced';
 const syncBox = document.getElementById('sync');
 
-let syncing = false;
+let running = null;
 let syncAgain = false;
 let syncTimer;
 
@@ -26,7 +26,9 @@ function saveSynced(text) {
   localStorage.setItem(SYNCED_KEY, JSON.stringify({ uid: session.uid, text }));
 }
 
-function askKeepMine(title) {
+function askKeepMine(title, here, there) {
+  if (!there) return confirm(`"${title}" was changed on this device but deleted on another one.\n\nOK keeps it. Cancel deletes it here too.`);
+  if (!here) return confirm(`"${title}" was deleted on this device but changed on another one.\n\nOK deletes it there too. Cancel brings it back here.`);
   return confirm(`"${title}" was changed on this device and on another one.\n\nOK keeps this device's version. Cancel keeps the other one.`);
 }
 
@@ -60,13 +62,15 @@ async function syncOnce(triesLeft) {
   if (JSON.stringify(state) !== text) syncAgain = true;
 }
 
-async function sync() {
-  if (!session || !state) return;
-  if (syncing) {
-    syncAgain = true;
-    return;
-  }
-  syncing = true;
+// Callers during a sync wait for the one running, which then goes round again.
+function sync() {
+  if (!session || !state) return Promise.resolve();
+  syncAgain = Boolean(running);
+  running ??= runSync().finally(() => { running = null; });
+  return running;
+}
+
+async function runSync() {
   try {
     do {
       syncAgain = false;
@@ -76,7 +80,7 @@ async function sync() {
   } catch (error) {
     if (['TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED', 'USER_NOT_FOUND'].includes(error.code)) {
       saveSession(null);
-      render();
+      redraw(); // An open add/edit form stays until it is saved.
       showError('Your sign-in has ended. Sign in again; your changes are still on this device.');
     } else if (error.code === 'OFFLINE') {
       showSync('Offline, saved on this device');
@@ -85,8 +89,6 @@ async function sync() {
     } else {
       showSync(`Not synced: ${error.message}`);
     }
-  } finally {
-    syncing = false;
   }
 }
 
@@ -102,6 +104,12 @@ function dropLocalData() {
   localStorage.removeItem(SYNCED_KEY);
 }
 
+// Cleared first, so a half-typed form cannot hold the page open after signing out.
+function leave() {
+  app.replaceChildren();
+  location.reload();
+}
+
 async function signOut() {
   await sync();
   if (!session) return;
@@ -112,7 +120,7 @@ async function signOut() {
   saveSession(null);
   idToken = null;
   dropLocalData();
-  location.reload();
+  leave();
 }
 
 document.getElementById('sign-out').addEventListener('click', signOut);
@@ -122,7 +130,7 @@ setInterval(() => { if (!document.hidden) sync(); }, 60000);
 
 // Signed in or out in another tab. A renewed token also changes this key, but keeps both values.
 addEventListener('storage', (event) => {
-  if (event.key === SESSION_KEY && (event.newValue === null || event.oldValue === null)) location.reload();
+  if (event.key === SESSION_KEY && (event.newValue === null || event.oldValue === null)) leave();
 });
 
 sync();

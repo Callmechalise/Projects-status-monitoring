@@ -52,13 +52,13 @@ function addCategory(settings, typed) {
 }
 
 // Combines this device's data with the online data, using the last synced copy to tell who changed what.
-// Only a project changed on both sides needs an answer from keepMine(title).
+// Only a project changed on both sides needs an answer from keepMine(title, here, there); a deleted side is undefined.
 function mergeData(synced, mine, theirs, keepMine) {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const pick = (before, here, there, title) => {
     if (same(here, there) || same(here, before)) return there;
     if (same(there, before)) return here;
-    return keepMine(title) ? here : there;
+    return keepMine(title, here, there) ? here : there;
   };
   const find = (data, id) => data.projects.find((project) => project.id === id);
   const ids = new Set([...theirs.projects, ...mine.projects].map(({ id }) => id));
@@ -85,4 +85,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, daysBetween, isWebUrl, dashboardSummary, addCategory, mergeData };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, addCategory, mergeData };

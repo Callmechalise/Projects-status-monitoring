@@ -21,7 +21,8 @@ function el(tag, attributes = {}, ...children) {
 // Every change goes through here: if the save fails, the state on screen stays as it was.
 function commit(change) {
   return replaceState(() => {
-    const next = structuredClone(state);
+    // Read again: this tab may have missed another tab's save, and would erase it.
+    const next = loadState();
     change(next);
     return next;
   });
@@ -148,7 +149,9 @@ function addForm(kind, projectId, add) {
       add(project, fields);
       project.lastUpdatedOn = today();
     });
-    if (saved) form.reset();
+    if (!saved) return;
+    form.reset();
+    delete form.dataset.typed;
   });
   return form;
 }
@@ -295,7 +298,9 @@ function renderForm(project) {
       }
       Object.assign(findProject(next, project.id), details);
     });
-    if (saved) location.hash = '#/projects';
+    if (!saved) return;
+    delete form.dataset.typed;
+    location.hash = '#/projects';
   });
 
   app.replaceChildren(form);
@@ -350,7 +355,7 @@ function renderSignIn() {
     try {
       await signIn(form.elements.email.value.trim(), form.elements.password.value);
     } catch (error) {
-      const wrong = /^(INVALID_|EMAIL_NOT_FOUND)/.test(error.code);
+      const wrong = ['INVALID_LOGIN_CREDENTIALS', 'INVALID_PASSWORD', 'INVALID_EMAIL', 'EMAIL_NOT_FOUND'].includes(error.code);
       showError(wrong ? 'Wrong email or password.' : SIGN_IN_ERRORS[error.code] ?? `Could not sign in. ${error.message}`);
       return;
     } finally {
@@ -432,8 +437,22 @@ addEventListener('storage', (event) => {
   if (event.key === STORAGE_KEY && load()) redraw();
 });
 
-addEventListener('hashchange', () => {
+// Marks forms the user typed in, so leaving them can ask first.
+app.addEventListener('input', ({ target }) => {
+  if (target.form) target.form.dataset.typed = '';
+});
+const hasTyped = () => app.querySelector('form[data-typed]:not(#sign-in-form)') !== null;
+
+addEventListener('beforeunload', (event) => {
+  if (hasTyped()) event.preventDefault();
+});
+
+addEventListener('hashchange', ({ oldURL }) => {
   if (!state) return;
+  if (hasTyped() && !confirm('Leave this page and lose what you typed?')) {
+    history.pushState(null, '', oldURL);
+    return;
+  }
   errorBox.hidden = true;
   render();
 });
@@ -442,5 +461,7 @@ addEventListener('hashchange', () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && state && drawnOn !== today()) redraw();
 });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 if (load()) render();

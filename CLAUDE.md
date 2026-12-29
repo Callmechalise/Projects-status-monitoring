@@ -38,6 +38,7 @@ A tracker for one user (the showcase lead) to monitor about 30 student projects 
 - The app must work both on GitHub Pages and when `index.html` is opened directly from disk. Browsers block ES module imports over `file://`, so use classic `<script>` tags, and use relative paths.
 - All data lives in `localStorage`, shaped as `Project` and `Settings` (PRD section 9). After sign-in it syncs to one Firestore document, `trackers/<uid>`. JSON export/import is the only backup, so changes to the stored shape must still load existing data and older exports.
 - Local first: every save goes to `localStorage`, then `js/sync.js` merges it with the online copy. `mergeData()` compares both sides with the last synced copy (`showcase-synced`), so never write that key except after a successful read or write online. Online writes carry the `updateTime` they were based on and are retried if another device saved first. `tests/sync.test.js` runs these scripts against a fake Firestore.
+- `sw.js` lets the hosted app open offline. Add every new file that `index.html` loads to its `FILES` list; `tests/sync.test.js` checks this.
 - The page code cannot protect data; `firestore.rules` does. Rules are pasted into the Firebase console by hand, so changing the file alone changes nothing.
 - Milestone names, weights, target dates and the fest date come from `Settings`. Projects store only milestone `id`, `done` and `doneOn`.
 
