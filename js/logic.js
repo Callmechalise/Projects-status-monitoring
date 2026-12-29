@@ -51,6 +51,31 @@ function addCategory(settings, typed) {
   return name;
 }
 
+// Combines this device's data with the online data, using the last synced copy to tell who changed what.
+// Only a project changed on both sides needs an answer from keepMine(title).
+function mergeData(synced, mine, theirs, keepMine) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pick = (before, here, there, title) => {
+    if (same(here, there) || same(here, before)) return there;
+    if (same(there, before)) return here;
+    return keepMine(title) ? here : there;
+  };
+  const find = (data, id) => data.projects.find((project) => project.id === id);
+  const ids = new Set([...theirs.projects, ...mine.projects].map(({ id }) => id));
+  const projects = [...ids].map((id) => {
+    const here = find(mine, id);
+    const there = find(theirs, id);
+    return pick(find(synced, id), here, there, (here ?? there).title);
+  }).filter(Boolean);
+
+  const settings = structuredClone(theirs.settings);
+  for (const key of ['festDate', 'milestones']) {
+    settings[key] = pick(synced.settings[key], mine.settings[key], theirs.settings[key], 'Settings');
+  }
+  for (const category of mine.settings.categories) addCategory(settings, category);
+  return { projects, settings };
+}
+
 // Links are typed or imported, so anything but http(s), such as javascript:, is refused.
 function isWebUrl(url) {
   try {
@@ -60,4 +85,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, daysBetween, isWebUrl, dashboardSummary, addCategory };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, daysBetween, isWebUrl, dashboardSummary, addCategory, mergeData };

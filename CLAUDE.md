@@ -14,11 +14,11 @@ In `js/app.js`, `render()` picks the screen from the URL hash (`#/` for the dash
 
 ## Where to look
 
-The feature ID (F01 to F23) connects all four docs. `grep -rn "F07" docs/` returns a feature's requirement, plan step and current state.
+The feature ID (F01 to F24) connects all four docs. `grep -rn "F07" docs/` returns a feature's requirement, plan step and current state.
 
 - Why, rules, data model: `docs/prd.md`
 - What, and "Done when" criteria: `docs/featurelist.md`
-- When and how, steps S1 to S9: `docs/plan.md`
+- When and how, steps S1 to S10: `docs/plan.md`
 - Current state, code files, how it was checked: `docs/tracker.md`
 
 Build status is kept in two files that must agree: `docs/tracker.md` is for Claude, and `docs/tracker.html` is the page the user reads. Never delete either. In the same change as a feature's code, update both:
@@ -30,13 +30,15 @@ Mark a feature Done only after checking its "Done when". `tests/tracker.test.js`
 
 ## What this is
 
-A tracker for one user (the showcase lead) to monitor about 30 student projects before the fest on 14 January 2027. It must show which projects need attention, how far along each is, and what help each team needs. The laptop is the main device and holds the data, but every screen must also work on a phone.
+A tracker for one user (the showcase lead) to monitor about 30 student projects before the fest on 14 January 2027. It must show which projects need attention, how far along each is, and what help each team needs. The laptop is the main device and the phone is used for updates, so every screen must work on both.
 
 ## Architecture constraints
 
-- Plain HTML, CSS and JavaScript. No framework, build step or backend.
+- Plain HTML, CSS and JavaScript. No framework, build step or SDK. Firebase (Auth and Firestore) is called by REST from `js/cloud.js`.
 - The app must work both on GitHub Pages and when `index.html` is opened directly from disk. Browsers block ES module imports over `file://`, so use classic `<script>` tags, and use relative paths.
-- All data lives in `localStorage`, shaped as `Project` and `Settings` (PRD section 9). JSON export/import is the only backup and the only way to move data between devices, so changes to the stored shape must still load existing data and older exports.
+- All data lives in `localStorage`, shaped as `Project` and `Settings` (PRD section 9). After sign-in it syncs to one Firestore document, `trackers/<uid>`. JSON export/import is the only backup, so changes to the stored shape must still load existing data and older exports.
+- Local first: every save goes to `localStorage`, then `js/sync.js` merges it with the online copy. `mergeData()` compares both sides with the last synced copy (`showcase-synced`), so never write that key except after a successful read or write online. Online writes carry the `updateTime` they were based on and are retried if another device saved first. `tests/sync.test.js` runs these scripts against a fake Firestore.
+- The page code cannot protect data; `firestore.rules` does. Rules are pasted into the Firebase console by hand, so changing the file alone changes nothing.
 - Milestone names, weights, target dates and the fest date come from `Settings`. Projects store only milestone `id`, `done` and `doneOn`.
 
 ## Domain rules
@@ -56,4 +58,4 @@ A tracker for one user (the showcase lead) to monitor about 30 student projects 
 
 ## Scope and timeline
 
-P0 is due 1 January 2027 and P1 by 6 January. From 7 January only bug fixes are allowed, no new features. Logins, team self-service, judging, fest-day stall management, file uploads, notifications and cloud sync are out of scope.
+P0 is due 1 January 2027 and P1 by 6 January. From 7 January only bug fixes are allowed, no new features. Team logins and self-service, judging, fest-day stall management, file uploads and notifications are out of scope.

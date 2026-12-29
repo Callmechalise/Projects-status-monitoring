@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, addCategory } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, addCategory, mergeData } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -64,5 +64,27 @@ assert.strictEqual(addCategory(settings, ' Robotics '), 'Robotics');
 assert.strictEqual(addCategory(settings, 'robotics'), 'Robotics');
 assert.strictEqual(addCategory(settings, '  '), 'Other');
 assert.deepStrictEqual(settings.categories, ['Hardware', 'Robotics', 'Other']);
+
+// Sync: each side's changes survive; only a project changed on both sides asks.
+const data = (list, extra = {}) => ({ projects: list, settings: { ...DEFAULT_SETTINGS, ...extra } });
+const item = (id, note) => ({ id, title: id, note });
+const asked = [];
+const merge = (synced, mine, theirs, answer) =>
+  mergeData(synced, mine, theirs, (title) => { asked.push(title); return answer; }).projects;
+const before = data([item('a', 1), item('b', 1), item('c', 1), item('d', 1)]);
+assert.deepStrictEqual(
+  merge(before, data([item('a', 2), item('b', 1), item('d', 1), item('new here', 1)]),
+    data([item('a', 1), item('b', 3), item('c', 1), item('new there', 1)])),
+  [item('a', 2), item('b', 3), item('new there', 1), item('new here', 1)]); // c deleted here, d deleted there
+assert.deepStrictEqual(asked, []);
+const one = (note) => data([item('a', note)]);
+assert.deepStrictEqual(merge(one(1), one(2), one(3), true), [item('a', 2)]);
+assert.deepStrictEqual(merge(one(1), one(2), one(3), false), [item('a', 3)]);
+assert.deepStrictEqual(merge(one(1), one(2), data([]), true), [item('a', 2)]); // edited here, deleted there
+assert.deepStrictEqual(asked, ['a', 'a', 'a']);
+assert.deepStrictEqual(merge(data([]), one(1), data([item('b', 1)])), [item('b', 1), item('a', 1)]); // first sign-in
+assert.deepStrictEqual(
+  mergeData(data([]), data([], { categories: ['Robotics', 'Other'] }), data([], { categories: ['Art', 'Other'] })).settings.categories,
+  ['Art', 'Robotics', 'Other']);
 
 console.log('logic tests passed');

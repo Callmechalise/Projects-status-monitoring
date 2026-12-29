@@ -9,10 +9,24 @@
 <body>
   <header>
     <h1>Project Showcase Tracker</h1>
-    <nav><a href="#/">Dashboard</a><a href="#/projects">Projects</a><a href="#/settings">Settings</a></nav>
+    <nav hidden><a href="#/">Dashboard</a><a href="#/projects">Projects</a><a href="#/settings">Settings</a></nav>
+    <div id="account" hidden><span id="sync" role="status"></span><button type="button" id="sign-out">Sign out</button></div>
   </header>
   <p id="error" role="alert" hidden></p>
   <main id="app"></main>
+
+  <template id="sign-in-template">
+    <form id="sign-in-form">
+      <h2>Sign in</h2>
+      <label>Email
+        <input name="email" type="email" autocomplete="username" required>
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <div><button class="primary">Sign in</button></div>
+    </form>
+  </template>
 
   <template id="form-template">
     <form id="project-form">
@@ -102,6 +116,8 @@
 
   <script src="js/store.js"></script>
   <script src="js/logic.js"></script>
+  <script src="js/cloud.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/sync.js"></script>
 </body>
 </html>

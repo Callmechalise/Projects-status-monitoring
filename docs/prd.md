@@ -22,12 +22,14 @@ A simple, responsive web tracker that answers, within a minute:
 - By 13 January, every project is Ready or has a known fallback plan.
 
 ## 3. User
-One user: the showcase lead. Teams do not log in. The lead collects updates by visit, call or chat and enters them.
+One user: the showcase lead, who signs in on each device. Teams do not log in. The lead collects updates by visit, call or chat and enters them.
 
 ## 4. Scope
 **In scope (before the fest):** project and team details, milestones and progress, problems and help requests, proof-of-work links, dashboard, search and filters, backup.
 
-**Out of scope:** logins and accounts, team self-service, judging and scoring, fest-day stall management, file uploads, automatic notifications, a backend server.
+**Out of scope:** team accounts and self-service, judging and scoring, fest-day stall management, file uploads, automatic notifications, a custom backend server.
+
+**Changed 29 December 2026:** admin sign-in and sync between phone and laptop were added, using Firebase.
 
 ## 5. Core workflow
 1. Add projects (by form or CSV import).
@@ -83,11 +85,11 @@ Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories 
 
 ## 10. Technical approach
 - Plain HTML, CSS and JavaScript. No framework and no build step.
-- Data is saved in the browser (`localStorage`).
-- JSON export and import for backup and for moving data between devices.
+- Data is saved in the browser (`localStorage`) and synced to one Firestore document after sign-in.
+- JSON export and import for backup.
 - Hosted free on GitHub Pages, or opened directly on the laptop.
 
-**Limitation:** data does **not** sync between phone and laptop. Pick one as the main device. Clearing browser data erases everything not exported. If you need both devices daily, add a hosted database with a login before building, since it changes the storage layer.
+**Sync:** each device keeps its own copy, so it works offline after the first sign-in and syncs when it is back online. If the same project was changed on two devices, the app asks which version to keep.
 
 ## 11. Non-functional requirements
 - Works from 360 px wide screens to desktop.
@@ -114,6 +116,6 @@ Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories 
 | Teams report optimistic progress | Ask for a photo, commit or video before ticking a milestone |
 
 ## 14. Assumptions to confirm
-- One main device is enough.
+- The laptop is the main device; the phone is used for updates and stays in sync.
 - All projects share the same milestones.
 - Proof of work is stored as links, not uploaded files.

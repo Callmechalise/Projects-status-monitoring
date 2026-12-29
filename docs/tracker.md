@@ -1,8 +1,8 @@
 # Build Tracker
 
-**Done:** 14 of 14 must-have · 14 of 23 total
+**Done:** 14 of 14 must-have · 14 of 24 total
 
-**Next:** [S7 Reminder, search, filter and sort](#s7-reminder-search-filter-and-sort), due 6 Jan
+**Next:** [S10 Admin sign-in and sync](#s10-admin-sign-in-and-sync), due 6 Jan
 
 **Fest:** 14 Jan 2027
 
@@ -93,6 +93,14 @@ Due 6 Jan · [plan](plan.md#s8)
 | ⬜ Not started | [F17](featurelist.md#f17) | CSV import |
 | ⬜ Not started | [F18](featurelist.md#f18) | Quick contact |
 | ⬜ Not started | [F19](featurelist.md#f19) | Edit milestone settings |
+
+### S10 Admin sign-in and sync
+
+Due 6 Jan · [plan](plan.md#s10)
+
+| Status | ID | Feature |
+|--------|----|---------|
+| 🔵 In progress | [F24](featurelist.md#f24) | Admin sign-in and sync (real sign-in works on the laptop; waiting for GitHub Pages and a check on the phone) |
 
 ---
 

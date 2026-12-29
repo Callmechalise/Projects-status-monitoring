@@ -33,6 +33,7 @@ function replaceState(makeNext) {
     const next = makeNext();
     saveState(next);
     state = next;
+    scheduleSync();
     return true;
   } catch (error) {
     showError(`Not saved. ${error.message}`);
@@ -281,6 +282,11 @@ function renderForm(project) {
         isLeader: row.querySelector('[type=radio]').checked,
       })),
     };
+    const detailsOf = ({ title, category, description, mentor, members }) =>
+      JSON.stringify([title, category, description, mentor, members]);
+    const current = project && state.projects.find(({ id }) => id === project.id);
+    if (current && detailsOf(current) !== detailsOf(project)
+      && !confirm('These details were changed on another device or tab while this form was open.\n\nOK replaces them with this form. Cancel saves nothing.')) return;
     const saved = commit((next) => {
       if (details.category === 'Other') details.category = addCategory(next.settings, fields.newCategory.value);
       if (!project) {
@@ -311,7 +317,7 @@ async function restoreBackup(file) {
     return;
   }
   const current = state ? `the ${state.projects.length} projects saved here` : 'the unreadable data saved here';
-  if (!confirm(`Replace ${current} with the ${data.projects.length} projects in "${file.name}"? This cannot be undone.`)) return;
+  if (!confirm(`Replace ${current} with the ${data.projects.length} projects in "${file.name}"? Your other devices will change too. This cannot be undone.`)) return;
   if (!replaceState(() => data)) return;
   location.hash = '#/';
   render();
@@ -324,8 +330,36 @@ function restoreSection() {
     input.value = '';
   });
   return el('section', {}, el('h3', {}, 'Restore a backup'),
-    el('p', {}, 'This replaces everything saved in this browser. You are asked to confirm first.'),
+    el('p', {}, 'This replaces everything, on this device and online. You are asked to confirm first.'),
     el('label', {}, 'Backup file', input));
+}
+
+const SIGN_IN_ERRORS = {
+  OFFLINE: 'No connection. Signing in needs the internet.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes, then try again.',
+  USER_DISABLED: 'This account is turned off.',
+};
+
+function renderSignIn() {
+  const form = document.getElementById('sign-in-template').content.cloneNode(true).querySelector('form');
+  const button = form.querySelector('button');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorBox.hidden = true;
+    button.disabled = true;
+    try {
+      await signIn(form.elements.email.value.trim(), form.elements.password.value);
+    } catch (error) {
+      const wrong = /^(INVALID_|EMAIL_NOT_FOUND)/.test(error.code);
+      showError(wrong ? 'Wrong email or password.' : SIGN_IN_ERRORS[error.code] ?? `Could not sign in. ${error.message}`);
+      return;
+    } finally {
+      button.disabled = false;
+    }
+    render();
+    scheduleSync();
+  });
+  app.replaceChildren(form);
 }
 
 function renderSettings() {
@@ -334,19 +368,33 @@ function renderSettings() {
   app.replaceChildren(
     el('div', { class: 'top' }, el('h2', {}, 'Settings')),
     el('section', {}, el('h3', {}, 'Back up'),
-      el('p', {}, 'Data is saved only in this browser. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save),
+      el('p', {}, 'Data is saved online and on this device. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save),
     restoreSection());
 }
 
-// Shown when saved data is unreadable: the only ways forward are keeping a copy and restoring a backup.
+// Shown when saved data is unreadable: keep a copy, then take the online data or restore a backup.
 function renderRecovery() {
   const save = el('button', { type: 'button' }, 'Download the unreadable data');
   save.addEventListener('click', () => download(localStorage.getItem(STORAGE_KEY), `showcase-unreadable-${today()}.json`));
-  app.replaceChildren(el('section', {}, el('h3', {}, 'Keep a copy first'), save), restoreSection());
+  const online = el('button', { type: 'button' }, 'Use the online data');
+  online.hidden = !session;
+  online.addEventListener('click', () => {
+    if (!confirm('Remove the unreadable data from this device and load the online data?')) return;
+    dropLocalData();
+    if (load()) render();
+    sync();
+  });
+  app.replaceChildren(el('section', {}, el('h3', {}, 'Keep a copy first'), el('div', { class: 'actions' }, save, online)), restoreSection());
 }
 
 function render() {
   drawnOn = today();
+  document.querySelector('nav').hidden = !session;
+  document.getElementById('account').hidden = !session;
+  if (!session) {
+    renderSignIn();
+    return;
+  }
   const [, view, id] = location.hash.split('/');
   const project = state.projects.find((item) => item.id === id);
   if (view === 'new') renderForm();
@@ -359,6 +407,11 @@ function render() {
     if (link.hash === (location.hash || '#/')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+}
+
+// Redraws after data changed elsewhere. The add/edit form is left alone.
+function redraw() {
+  if (!document.getElementById('project-form')) render();
 }
 
 function load() {
@@ -374,9 +427,9 @@ function load() {
   }
 }
 
-// Another tab saved: load it, or this tab's next save would overwrite it. The add/edit form is left alone.
+// Another tab saved: load it, or this tab's next save would overwrite it.
 addEventListener('storage', (event) => {
-  if (event.key === STORAGE_KEY && load() && !document.getElementById('project-form')) render();
+  if (event.key === STORAGE_KEY && load()) redraw();
 });
 
 addEventListener('hashchange', () => {
@@ -387,7 +440,7 @@ addEventListener('hashchange', () => {
 
 // A page left open overnight would keep showing yesterday's status.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && state && drawnOn !== today() && !document.getElementById('project-form')) render();
+  if (!document.hidden && state && drawnOn !== today()) redraw();
 });
 
 if (load()) render();

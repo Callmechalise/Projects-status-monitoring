@@ -4,7 +4,7 @@
 
 Progress is recorded only in the tracker, not here. A feature is finished when its "Done when" in the feature list has been checked in a browser.
 
-**Decided 29 December 2026:** the laptop is the main device and holds the data. The layout must still work on phones from 360 px.
+**Decided 29 December 2026:** the laptop is the main device and the phone is used for updates, so data syncs through Firebase. The layout must work on phones from 360 px.
 
 ## P0: by 1 January 2027
 
@@ -50,6 +50,11 @@ Progress is recorded only in the tracker, not here. A feature is finished when i
 - Features: [F18](featurelist.md#f18), [F19](featurelist.md#f19), [F17](featurelist.md#f17)
 - Rules: [screens](prd.md#8-screens), [core workflow](prd.md#5-core-workflow)
 - CSV import comes after the 2 January entry, so that entry is by form. Move F17 into P0 if typing about 30 projects is too slow.
+
+### <a id="s10"></a>S10: Admin sign-in and sync (added 29 Dec)
+- Features: [F24](featurelist.md#f24)
+- Rules: [technical approach](prd.md#10-technical-approach)
+- Build: `js/cloud.js`, `js/sync.js`, `firestore.rules`; then put the app at a web address the phone can open.
 
 ## P2: only if time remains before 7 January
 

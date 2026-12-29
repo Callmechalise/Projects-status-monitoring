@@ -63,6 +63,7 @@ const FEATURES = [
   { id: "F21", step: "S9", name: "Summary report", status: "Not started", code: "", checked: "", notes: "" },
   { id: "F22", step: "S9", name: "CSV export", status: "Not started", code: "", checked: "", notes: "" },
   { id: "F23", step: "S9", name: "Dark mode", status: "Not started", code: "", checked: "", notes: "" },
+  { id: "F24", step: "S10", name: "Admin sign-in and sync", status: "In progress", code: "js/cloud.js, js/sync.js, js/logic.js, js/app.js, firestore.rules", checked: "29 Dec: rehearsed in Brave with two devices against a stand-in server; node tests/sync.test.js; the lead signed in to the real project on the laptop", notes: "Waiting for GitHub Pages and a check on the phone" },
 ];
 
 const STEPS = [
@@ -74,6 +75,7 @@ const STEPS = [
   { id: 'S6', name: 'Backup and responsive check', priority: 'P0', due: '2027-01-01' },
   { id: 'S7', name: 'Reminder, search, filter and sort', priority: 'P1', due: '2027-01-06' },
   { id: 'S8', name: 'Contact, settings and CSV import', priority: 'P1', due: '2027-01-06' },
+  { id: 'S10', name: 'Admin sign-in and sync', priority: 'P1', due: '2027-01-06' },
   { id: 'S9', name: 'Extras', priority: 'P2', due: '2027-01-06' },
 ];
 const PRIORITY = { P0: 'Must have', P1: 'Should have', P2: 'Nice to have' };
@@ -111,7 +113,8 @@ function featureRow(feature) {
   return row;
 }
 
-const next = STEPS.find((step) => !inStep(step).every(isDone));
+const next = STEPS.find((step) => inStep(step).some(({ status }) => status === 'In progress'))
+  ?? STEPS.find((step) => !inStep(step).every(isDone));
 const must = FEATURES.filter((feature) => STEPS.find((step) => step.id === feature.step).priority === 'P0');
 const daysLeft = Math.max(0, Math.round((Date.parse(FEST) - Date.parse(today)) / 86400000));
 

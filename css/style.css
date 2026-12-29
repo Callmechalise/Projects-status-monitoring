@@ -14,6 +14,9 @@ h1 { margin: 0; font-size: 1.25rem; }
 nav { display: flex; gap: 1.5rem; }
 nav a { padding: 0.5rem 0; color: #fff; text-decoration: none; }
 nav a:hover, nav a[aria-current] { text-decoration: underline; text-underline-offset: 0.35rem; text-decoration-thickness: 2px; }
+#account { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; margin-left: auto; }
+#sign-in-form { max-width: 24rem; margin: 2rem auto; }
+button:disabled { opacity: 0.6; cursor: default; }
 main { max-width: 80rem; margin: 0 auto; padding: 1rem; }
 
 #error { margin: 0; padding: 0.75rem 1rem; background: #b3261e; color: #fff; }

@@ -33,6 +33,7 @@
 | <a id="f18"></a>F18 | Quick contact | Tapping a phone number starts a call; WhatsApp link available |
 | <a id="f19"></a>F19 | Edit milestone settings | Target dates and names can be changed; weights must total 100 |
 | <a id="f20"></a>F20 | Backup reminder | Appears if no export has been made that day |
+| <a id="f24"></a>F24 | Admin sign-in and sync | Only the admin account can open the data; a change made on one device appears on the other |
 
 ## P2: Nice to have
 
@@ -43,7 +44,7 @@
 | <a id="f23"></a>F23 | Dark mode | Toggle is remembered |
 
 ## Not now
-Team logins, judging and scores, fest-day stall tracking, file uploads, notifications, cloud sync.
+Team logins, judging and scores, fest-day stall tracking, file uploads, notifications.
 
 ## Build order
 1. Data model and saving (F12)

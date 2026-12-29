@@ -1,0 +1,88 @@
+const assert = require('node:assert');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const vm = require('node:vm');
+
+// Runs the page scripts with a fake browser and a fake Firestore that enforces updateTime like the real one.
+const online = { text: null, version: 0, beforeWrite: null };
+const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
+async function fetch(url, options) {
+  if (url.includes('securetoken')) return reply(200, { id_token: 'T', refresh_token: 'R', expires_in: '3600' });
+  const document = () => ({ fields: { data: { stringValue: online.text } }, updateTime: `v${online.version}` });
+  if (options.method !== 'PATCH') {
+    return online.text === null ? reply(404, { error: { message: 'Not found.', status: 'NOT_FOUND' } }) : reply(200, document());
+  }
+  online.beforeWrite?.();
+  online.beforeWrite = null;
+  const expected = online.text === null ? 'exists=false' : `updateTime=v${online.version}`;
+  if (!url.endsWith(expected)) return reply(400, { error: { message: 'Changed.', status: 'FAILED_PRECONDITION' } });
+  online.text = JSON.parse(options.body).fields.data.stringValue;
+  online.version += 1;
+  return reply(200, document());
+}
+
+const saved = { 'showcase-session': '{"uid":"admin","refreshToken":"R"}' };
+const page = vm.createContext({
+  fetch, structuredClone, crypto, AbortSignal, URLSearchParams, URL, setTimeout, clearTimeout,
+  setInterval() {}, addEventListener() {}, confirm: () => assert.fail('nothing here should ask'),
+  document: { getElementById: () => ({ textContent: '', addEventListener() {} }), addEventListener() {} },
+  localStorage: {
+    getItem: (key) => saved[key] ?? null,
+    setItem: (key, value) => { saved[key] = String(value); },
+    removeItem: (key) => { delete saved[key]; },
+  },
+});
+const run = (code) => vm.runInContext(code, page);
+const load = (name) => run(readFileSync(join(__dirname, '..', 'js', name), 'utf8'));
+['store.js', 'logic.js', 'cloud.js'].forEach(load);
+run('let state = loadState(); function redraw() {}');
+load('sync.js');
+
+const add = (title) => run(`state = structuredClone(state);
+  state.projects.push(newProject({ title: '${title}', category: '', description: '', mentor: '', members: [] }, state.settings));
+  saveState(state);`);
+const titles = () => JSON.parse(online.text).projects.map(({ title }) => title);
+const sync = async () => {
+  await run('sync()');
+  assert.strictEqual(run('syncBox.textContent'), 'Synced');
+};
+
+(async () => {
+  while (run('syncing')) await new Promise(setImmediate); // the sync that runs when the page opens
+  run("syncBox.textContent = ''");
+  add('One');
+  add('Two');
+  await sync();
+  assert.deepStrictEqual(titles(), ['One', 'Two']);
+
+  // Another tab stored a project from the phone; this tab still holds its older copy.
+  const older = run('JSON.stringify(state)');
+  add('Three');
+  await sync();
+  run(`state = JSON.parse(${JSON.stringify(older)})`);
+  await sync();
+  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three']);
+
+  // Local data dropped, then a project added before the download: nothing online is deleted.
+  run('dropLocalData(); state = loadState();');
+  add('Four');
+  await sync();
+  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four']);
+
+  // The phone saves between this device's read and write: both changes survive.
+  add('Five');
+  online.beforeWrite = () => {
+    const data = JSON.parse(online.text);
+    data.projects[0].mentor = 'From phone';
+    online.text = JSON.stringify(data);
+    online.version += 1;
+  };
+  await sync();
+  assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Five']);
+  assert.strictEqual(JSON.parse(online.text).projects[0].mentor, 'From phone');
+
+  console.log('sync tests passed');
+})().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
