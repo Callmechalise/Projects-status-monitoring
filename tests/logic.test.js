@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -114,5 +114,12 @@ assert.deepStrictEqual(merge(data([]), one(1), data([item('b', 1)])), [item('b',
 assert.deepStrictEqual(
   mergeData(data([]), data([], { categories: ['Robotics', 'Other'] }), data([], { categories: ['Art', 'Other'] })).settings.categories,
   ['Art', 'Robotics', 'Other']);
+
+// Automatic backup: off by default, once a day, and never an empty file.
+assert.strictEqual(isBackupDue(null, listed, '2026-12-31'), false);
+assert.strictEqual(isBackupDue('', listed, '2026-12-31'), true);
+assert.strictEqual(isBackupDue('2026-12-30', listed, '2026-12-31'), true);
+assert.strictEqual(isBackupDue('2026-12-31', listed, '2026-12-31'), false);
+assert.strictEqual(isBackupDue('', [], '2026-12-31'), false);
 
 console.log('logic tests passed');

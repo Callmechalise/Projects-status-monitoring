@@ -78,6 +78,7 @@ async function runSync() {
       await syncOnce(3);
     } while (syncAgain && session);
     showSync('Synced');
+    autoBackup();
   } catch (error) {
     if (['TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED', 'USER_NOT_FOUND'].includes(error.code)) {
       saveSession(null);

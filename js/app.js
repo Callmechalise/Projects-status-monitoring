@@ -367,6 +367,27 @@ function download(text, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+function downloadBackup() {
+  download(JSON.stringify(state, null, 2), `showcase-backup-${today()}.json`);
+}
+
+// Holds the date of the last automatic backup. Kept per device, so other people's devices do not collect the files.
+const AUTO_BACKUP_KEY = 'showcase-auto-backup';
+
+// Called after each successful sync, so the file has the latest online data.
+function autoBackup() {
+  if (!isBackupDue(localStorage.getItem(AUTO_BACKUP_KEY), state.projects, today())) return;
+  localStorage.setItem(AUTO_BACKUP_KEY, today());
+  downloadBackup();
+  showLastBackup();
+}
+
+function showLastBackup() {
+  const note = document.getElementById('last-backup');
+  const last = localStorage.getItem(AUTO_BACKUP_KEY);
+  if (note) note.textContent = last === null ? 'Off on this device.' : last ? `Last automatic backup: ${showDate(last)}.` : 'Waiting for the next sync.';
+}
+
 async function restoreBackup(file) {
   let data;
   try {
@@ -423,12 +444,23 @@ function renderSignIn() {
 
 function renderSettings() {
   const save = el('button', { type: 'button', class: 'primary' }, 'Download backup');
-  save.addEventListener('click', () => download(JSON.stringify(state, null, 2), `showcase-backup-${today()}.json`));
+  save.addEventListener('click', downloadBackup);
+  const auto = el('input', { type: 'checkbox', 'aria-describedby': 'last-backup' });
+  auto.checked = localStorage.getItem(AUTO_BACKUP_KEY) !== null;
+  auto.addEventListener('change', () => {
+    if (auto.checked) localStorage.setItem(AUTO_BACKUP_KEY, '');
+    else localStorage.removeItem(AUTO_BACKUP_KEY);
+    showLastBackup();
+    sync();
+  });
   app.replaceChildren(
     el('div', { class: 'top' }, el('h2', {}, 'Settings')),
     el('section', {}, el('h3', {}, 'Back up'),
-      el('p', {}, 'Data is saved online and on this device. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save),
+      el('p', {}, 'Data is saved online and on this device. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save,
+      el('label', { class: 'check' }, auto, 'Download a backup automatically, once a day when this app is open and online'),
+      el('p', { id: 'last-backup', class: 'muted', role: 'status' })),
     restoreSection());
+  showLastBackup();
 }
 
 // Shown when saved data is unreadable: keep a copy, then take the online data or restore a backup.

@@ -114,7 +114,7 @@ Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories 
 | Risk | Mitigation |
 |------|------------|
 | Building eats into monitoring time | Ship must-haves by 1 Jan |
-| Data lost | Export daily; show a reminder |
+| Data lost | Export daily; automatic daily download can be turned on |
 | Updates go stale | "Needs attention" list flags them |
 | Teams report optimistic progress | Ask for a photo, commit or video before ticking a milestone |
 

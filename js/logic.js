@@ -104,6 +104,11 @@ function mergeData(synced, mine, theirs, keepMine) {
   return { projects, settings };
 }
 
+// last is null while automatic backup is off, and empty until its first backup.
+function isBackupDue(last, projects, today) {
+  return last !== null && last !== today && projects.length > 0;
+}
+
 // Links are typed or imported, so anything but http(s), such as javascript:, is refused.
 function isWebUrl(url) {
   try {
@@ -113,4 +118,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue };

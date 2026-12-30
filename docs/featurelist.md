@@ -32,7 +32,7 @@
 | <a id="f17"></a>F17 | CSV import | Adds many projects at once from a spreadsheet template |
 | <a id="f18"></a>F18 | Quick contact | Tapping a phone number starts a call; WhatsApp link available |
 | <a id="f19"></a>F19 | Edit milestone settings | Target dates and names can be changed; weights must total 100 |
-| <a id="f20"></a>F20 | Backup reminder | Appears if no export has been made that day |
+| <a id="f20"></a>F20 | Automatic daily backup | With its switch in Settings on, the first sync of the day downloads a backup; off by default and set per device |
 | <a id="f24"></a>F24 | Sign-in and shared sync | Only accounts the lead has allowed can open the data; a project added or changed by one account appears for the others, on every device |
 
 ## P2: Nice to have

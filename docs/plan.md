@@ -42,7 +42,7 @@ Progress is recorded only in the tracker, not here. A feature is finished when i
 
 ## P1: 3 to 6 January, only if P0 is stable
 
-### <a id="s7"></a>S7: Reminder, search, filter and sort
+### <a id="s7"></a>S7: Automatic backup, search, filter and sort
 - Features: [F20](featurelist.md#f20), then [F15](featurelist.md#f15), [F16](featurelist.md#f16)
 - Rules: [screens](prd.md#8-screens), [risks](prd.md#13-risks)
 

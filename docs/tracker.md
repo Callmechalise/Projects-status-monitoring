@@ -1,6 +1,6 @@
 # Build Tracker
 
-**Done:** 14 of 14 must-have · 16 of 24 total
+**Done:** 14 of 14 must-have · 17 of 24 total
 
 **Next:** [S10 Sign-in and shared sync](#s10-sign-in-and-shared-sync), due 6 Jan
 
@@ -74,7 +74,7 @@ Due 1 Jan · [plan](plan.md#s6)
 
 ## Should have
 
-### S7 Reminder, search, filter and sort
+### S7 Automatic backup, search, filter and sort
 
 Due 6 Jan · [plan](plan.md#s7)
 
@@ -82,7 +82,7 @@ Due 6 Jan · [plan](plan.md#s7)
 |--------|----|---------|
 | ✅ Done | [F15](featurelist.md#f15) | Search |
 | ✅ Done | [F16](featurelist.md#f16) | Filter and sort |
-| ⬜ Not started | [F20](featurelist.md#f20) | Backup reminder |
+| ✅ Done | [F20](featurelist.md#f20) | Automatic daily backup |
 
 ### S8 Contact, settings and CSV import
 
@@ -136,3 +136,4 @@ Due 6 Jan · [plan](plan.md#s9)
 - **F14 Responsive layout:** 29 Dec, Brave: 6 screens at 7 widths from 360 to 1920 px with very long text, no sideways scrolling; Firefox at 360 and 1366 px. Code: `css/style.css`, `js/app.js`.
 - **F15 Search:** 30 Dec, Brave: typing part of a title or member name narrows the list, and the search box keeps its cursor; node tests/logic.test.js. Code: `index.html`, `js/app.js`, `js/logic.js`, `css/style.css`.
 - **F16 Filter and sort:** 30 Dec, Brave: status and category filters combine with search, and progress sorts the list; choices stay after opening a project; no sideways scrolling at 360 and 1366 px; node tests/logic.test.js covers every sort order. Code: `index.html`, `js/app.js`, `js/logic.js`, `css/style.css`.
+- **F20 Automatic daily backup:** 30 Dec, Brave with a stand-in server: off by default; turning it on downloads a backup that loads again; reloading the same day downloads nothing more; a new day downloads again; node tests/logic.test.js and tests/sync.test.js. Code: `js/app.js`, `js/logic.js`, `js/sync.js`.

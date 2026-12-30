@@ -36,7 +36,7 @@ const page = vm.createContext({
 const run = (code) => vm.runInContext(code, page);
 const load = (name) => run(readFileSync(join(__dirname, '..', 'js', name), 'utf8'));
 ['store.js', 'logic.js', 'cloud.js'].forEach(load);
-run('let state = loadState(); function redraw() {}');
+run('let state = loadState(); function redraw() {} let backedUp; function autoBackup() { backedUp = JSON.stringify(state); }');
 load('sync.js');
 
 const add = (title) => run(`state = structuredClone(state);
@@ -46,6 +46,7 @@ const titles = () => JSON.parse(online.text).projects.map(({ title }) => title);
 const sync = async () => {
   await run('sync()');
   assert.strictEqual(run('syncBox.textContent'), 'Synced');
+  assert.strictEqual(run('backedUp'), online.text); // the automatic backup gets the merged data
 };
 
 (async () => {
