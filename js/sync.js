@@ -30,7 +30,7 @@ function saveSynced(text) {
 function askKeepMine(title, here, there) {
   if (!there) return confirm(`"${title}" was changed on this device but deleted on another one.\n\nOK keeps it. Cancel deletes it here too.`);
   if (!here) return confirm(`"${title}" was deleted on this device but changed on another one.\n\nOK deletes it there too. Cancel brings it back here.`);
-  return confirm(`"${title}" was changed on this device and on another one.\n\nOK keeps this device's version. Cancel keeps the other one.`);
+  return confirm(`The same details of "${title}" were changed on this device and on another one.\n\nOK keeps this device's version. Cancel keeps the other one. New notes, links and problems are kept from both.`);
 }
 
 async function syncOnce(triesLeft) {
@@ -78,7 +78,6 @@ async function runSync() {
       await syncOnce(3);
     } while (syncAgain && session);
     showSync('Synced');
-    autoBackup();
   } catch (error) {
     if (['TOKEN_EXPIRED', 'INVALID_REFRESH_TOKEN', 'USER_DISABLED', 'USER_NOT_FOUND'].includes(error.code)) {
       saveSession(null);
@@ -92,6 +91,8 @@ async function runSync() {
       showSync(`Not synced: ${error.message}`);
     }
   }
+  // Also after a failed sync: a copy matters most when nothing is saved online.
+  if (session) autoBackup();
 }
 
 function scheduleSync() {

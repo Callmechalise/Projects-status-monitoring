@@ -1,3 +1,9 @@
+const DARK_KEY = 'showcase-dark';
+function applyDarkMode() {
+  document.documentElement.toggleAttribute('data-dark', localStorage.getItem(DARK_KEY) !== null);
+}
+applyDarkMode();
+
 let state;
 let drawnOn;
 
@@ -56,6 +62,24 @@ function progressBar(project) {
     el('progress', { max: 100, value: percent, 'aria-label': 'Progress' }), `${percent}%`);
 }
 
+// Explicit roles: the phone layout changes display, which can drop table semantics.
+function table(columns, rows) {
+  return el('table', { role: 'table' },
+    el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
+      ...columns.map((name) => el('th', { role: 'columnheader', scope: 'col' }, name)))),
+    el('tbody', { role: 'rowgroup' }, ...rows.map((cells) => el('tr', { role: 'row' },
+      ...cells.map((cell, i) => el('td', { role: 'cell', 'data-label': columns[i] }, cell || '-'))))));
+}
+
+// The number as a call link with WhatsApp beside it, or plain text when it holds no number.
+function phoneLinks({ name, phone }) {
+  const call = callUrl(phone);
+  if (!call) return phone;
+  const chat = whatsAppUrl(phone);
+  return el('div', { class: 'phone' }, el('a', { href: call, 'aria-label': `Call ${name}, ${phone}` }, phone),
+    ...(chat ? [el('a', { href: chat, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `WhatsApp ${name}` }, 'WhatsApp')] : []));
+}
+
 function renderDashboard() {
   const { counts, average, daysLeft, attention } = dashboardSummary(state.projects, state.settings, today());
   const box = (label, ...content) => el('section', {}, el('div', { class: 'muted' }, label), ...content);
@@ -63,7 +87,8 @@ function renderDashboard() {
     el('div', { class: 'heading' }, statusBadge(status), el('a', { href: `#/project/${project.id}` }, project.title)),
     ...status.reasons.map((reason) => el('div', {}, reason))));
   app.replaceChildren(
-    el('div', { class: 'top' }, el('h2', {}, 'Dashboard'), el('a', { class: 'button primary', href: '#/new' }, 'Add project')),
+    el('div', { class: 'top' }, el('h2', {}, 'Dashboard'), el('div', { class: 'actions' },
+      el('a', { class: 'button', href: '#/report' }, 'Report'), el('a', { class: 'button primary', href: '#/new' }, 'Add project'))),
     el('div', { class: 'boxes' },
       box('Days left', el('strong', {}, String(daysLeft)), `to ${showDate(state.settings.festDate)}`),
       box('Projects', el('strong', {}, String(state.projects.length))),
@@ -72,6 +97,23 @@ function renderDashboard() {
     el('section', {}, el('h3', {}, `Needs attention (${attention.length})`),
       items.length ? el('ul', { class: 'log' }, ...items)
         : el('p', {}, state.projects.length ? 'No project needs attention today.' : 'No projects yet.')));
+}
+
+// One printed page for faculty, so it has no phone numbers.
+function renderReport() {
+  const { counts, average, daysLeft } = dashboardSummary(state.projects, state.settings, today());
+  const print = el('button', { type: 'button', class: 'primary' }, 'Print or save as PDF');
+  print.addEventListener('click', () => window.print());
+  const rows = state.projects.map((project) => {
+    const status = projectStatus(project, state.settings.milestones, today());
+    return [project.title, project.members.find(({ isLeader }) => isLeader)?.name, statusBadge(status),
+      `${projectProgress(project, state.settings.milestones)}%`, status.reasons.join('; ')];
+  });
+  app.replaceChildren(
+    el('div', { class: 'top' }, el('h2', {}, `Project status report, ${showDate(today())}`), print),
+    el('p', {}, `${state.projects.length} projects: ${Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(', ')}. `
+      + `Average progress ${average}%. ${daysLeft} days left to ${showDate(state.settings.festDate)}.`),
+    table(['Title', 'Leader', 'Status', 'Progress', 'Needs attention'], rows));
 }
 
 // Made once and reused, so the choices stay after opening a project or a redraw.
@@ -122,32 +164,21 @@ function drawProjects() {
     return;
   }
 
-  // Explicit roles: the phone layout changes display, which can drop table semantics.
   const columns = ['Title', 'Status', 'Progress', 'Category', 'Leader', 'Phone', 'Mentor', 'Actions'];
   const rows = projects.map((project) => {
     const leader = project.members.find((member) => member.isLeader);
-    const call = leader && callUrl(leader.phone);
-    const chat = leader && whatsAppUrl(leader.phone);
-    const phone = call ? el('div', { class: 'phone' },
-      el('a', { href: call, 'aria-label': `Call ${leader.name}, ${leader.phone}` }, leader.phone),
-      ...(chat ? [el('a', { href: chat, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `WhatsApp ${leader.name}` }, 'WhatsApp')] : [])) : leader?.phone;
     const remove = el('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${project.title}` }, 'Delete');
     remove.addEventListener('click', () => deleteProject(project));
     const actions = el('div', { class: 'actions' },
       el('a', { class: 'button', href: `#/edit/${project.id}`, 'aria-label': `Edit ${project.title}` }, 'Edit'), remove);
-    const cells = [
+    return [
       el('a', { href: `#/project/${project.id}` }, project.title),
       statusBadge(projectStatus(project, state.settings.milestones, today())),
       progressBar(project),
-      project.category, leader?.name, phone, project.mentor, actions,
+      project.category, leader?.name, leader && phoneLinks(leader), project.mentor, actions,
     ];
-    return el('tr', { role: 'row' },
-      ...cells.map((cell, i) => el('td', { role: 'cell', 'data-label': columns[i] }, cell || '-')));
   });
-  results.replaceChildren(el('table', { role: 'table' },
-    el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
-      ...columns.map((name) => el('th', { role: 'columnheader', scope: 'col' }, name)))),
-    el('tbody', { role: 'rowgroup' }, ...rows)));
+  results.replaceChildren(table(columns, rows));
 }
 
 function renderUpdates() {
@@ -277,8 +308,9 @@ function linkSection(project) {
 }
 
 function teamSection(project) {
-  const team = project.members.map(({ name, role, phone, isLeader }) =>
-    el('li', {}, [name, isLeader && 'Leader', role, phone].filter(Boolean).join(' · ')));
+  const team = project.members.map((member) =>
+    el('li', {}, [member.name, member.isLeader && 'Leader', member.role].filter(Boolean).join(' · '),
+      ...(member.phone ? [' · ', phoneLinks(member)] : [])));
   return el('section', {}, el('h3', {}, 'Team'), el('ul', {}, ...team),
     el('p', {}, `Mentor: ${project.mentor || '-'}`), el('p', {}, `Category: ${project.category || '-'}`),
     ...(project.description ? [el('p', { class: 'multiline' }, project.description)] : []));
@@ -366,8 +398,8 @@ function renderForm(project) {
   fields.title.focus();
 }
 
-function download(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+function download(text, name, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
@@ -379,7 +411,7 @@ function downloadBackup() {
 // Holds the date of the last automatic backup. Kept per device, so other people's devices do not collect the files.
 const AUTO_BACKUP_KEY = 'showcase-auto-backup';
 
-// Called after each successful sync, so the file has the latest online data.
+// Called after each sync, so the file has the latest online data when there is a connection.
 function autoBackup() {
   if (!isBackupDue(localStorage.getItem(AUTO_BACKUP_KEY), state.projects, today())) return;
   localStorage.setItem(AUTO_BACKUP_KEY, today());
@@ -408,15 +440,87 @@ async function restoreBackup(file) {
   render();
 }
 
-function restoreSection() {
-  const input = el('input', { type: 'file', accept: '.json,application/json' });
+function fileInput(accept, use) {
+  const input = el('input', { type: 'file', accept });
   input.addEventListener('change', async () => {
-    if (input.files.length) await restoreBackup(input.files[0]);
+    if (input.files.length) await use(input.files[0]);
     input.value = '';
   });
+  return input;
+}
+
+async function importCsv(file) {
+  errorBox.hidden = true;
+  let rows;
+  try {
+    rows = csvProjects(await file.text());
+  } catch (error) {
+    showError(`Nothing was added from "${file.name}". ${error.message}`);
+    return;
+  }
+  const known = new Set(state.projects.map(({ title }) => title.toLowerCase()));
+  const fresh = rows.filter(({ title }) => !known.has(title.toLowerCase()));
+  const skipped = rows.length - fresh.length;
+  if (!fresh.length) {
+    showError('Nothing was added: every title in this file is already in the project list.');
+    return;
+  }
+  if (!confirm(`Add ${fresh.length} projects from "${file.name}"?${skipped ? ` ${skipped} with a title already in the list will be skipped.` : ''}`)) return;
+  const saved = commit((next) => {
+    for (const details of fresh) {
+      const category = details.category && addCategory(next.settings, details.category);
+      next.projects.push(newProject({ ...details, category }, next.settings));
+    }
+  });
+  if (saved) location.hash = '#/projects';
+}
+
+function spreadsheetSection() {
+  const list = el('button', { type: 'button' }, 'Download project list');
+  list.addEventListener('click', () => download(
+    toCsv(projectRows(state.projects, state.settings.milestones, today())), `showcase-projects-${today()}.csv`, 'text/csv'));
+  const template = el('button', { type: 'button' }, 'Download empty template');
+  template.addEventListener('click', () => download(toCsv([CSV_COLUMNS]), 'project-template.csv', 'text/csv'));
+  return el('section', {}, el('h3', {}, 'Spreadsheet'),
+    el('p', {}, 'The project list opens in Excel or Google Sheets. It contains names and phone numbers, so keep it private.'), list,
+    el('p', {}, 'To add many projects at once, fill in the template, one project per row, and save it as CSV UTF-8. Title and Leader are required.'), template,
+    el('label', {}, 'Add projects from a CSV file', fileInput('.csv,text/csv', importCsv)));
+}
+
+// A form being typed in stays when the page redraws; otherwise it shows the latest settings.
+function milestoneForm() {
+  const existing = document.getElementById('milestone-form');
+  if (existing && 'typed' in existing.dataset) return existing;
+  const form = el('form', { id: 'milestone-form' }, ...state.settings.milestones.map(({ id, name, weight, targetDate }) =>
+    el('div', { class: 'milestone-edit', 'data-id': id },
+      el('label', {}, 'Milestone', el('input', { name: 'name', value: name, required: '' })),
+      el('label', {}, 'Weight (%)', el('input', { name: 'weight', type: 'number', min: 0, max: 100, value: weight, required: '' })),
+      el('label', {}, 'Target date', el('input', { name: 'targetDate', type: 'date', value: targetDate, required: '' })))),
+  el('div', {}, el('button', { class: 'primary' }, 'Save milestones')));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const milestones = [...form.querySelectorAll('.milestone-edit')].map((row) => {
+      const value = (name) => row.querySelector(`[name=${name}]`).value.trim();
+      return { id: row.dataset.id, name: value('name'), weight: Number(value('weight')), targetDate: value('targetDate') };
+    });
+    const total = milestones.reduce((sum, { weight }) => sum + weight, 0);
+    const saved = commit((next) => {
+      if (milestones.some(({ name }) => !name)) throw new Error('Every milestone needs a name.');
+      if (total !== 100) throw new Error(`The weights must total 100. They total ${total}.`);
+      next.settings.milestones = milestones;
+    });
+    if (!saved) return;
+    delete form.dataset.typed;
+    render();
+    document.getElementById('milestone-note').textContent = 'Saved.';
+  });
+  return form;
+}
+
+function restoreSection() {
   return el('section', {}, el('h3', {}, 'Restore a backup'),
     el('p', {}, 'This replaces everything, for everyone who signs in. You are asked to confirm first.'),
-    el('label', {}, 'Backup file', input));
+    el('label', {}, 'Backup file', fileInput('.json,application/json', restoreBackup)));
 }
 
 const SIGN_IN_ERRORS = {
@@ -448,9 +552,17 @@ function renderSignIn() {
 }
 
 function renderSettings() {
+  const focused = document.activeElement;
   const save = el('button', { type: 'button', class: 'primary' }, 'Download backup');
   save.addEventListener('click', downloadBackup);
-  const auto = el('input', { type: 'checkbox', 'aria-describedby': 'last-backup' });
+  const dark = el('input', { type: 'checkbox', id: 'dark-mode' });
+  dark.checked = localStorage.getItem(DARK_KEY) !== null;
+  dark.addEventListener('change', () => {
+    if (dark.checked) localStorage.setItem(DARK_KEY, '');
+    else localStorage.removeItem(DARK_KEY);
+    applyDarkMode();
+  });
+  const auto = el('input', { type: 'checkbox', id: 'auto-backup', 'aria-describedby': 'last-backup' });
   auto.checked = localStorage.getItem(AUTO_BACKUP_KEY) !== null;
   auto.addEventListener('change', () => {
     if (auto.checked) localStorage.setItem(AUTO_BACKUP_KEY, '');
@@ -462,10 +574,16 @@ function renderSettings() {
     el('div', { class: 'top' }, el('h2', {}, 'Settings')),
     el('section', {}, el('h3', {}, 'Back up'),
       el('p', {}, 'Data is saved online and on this device. Download a backup at the end of each day. It contains names and phone numbers, so keep it private.'), save,
-      el('label', { class: 'check' }, auto, 'Download a backup automatically, once a day when this app is open and online'),
+      el('label', { class: 'check' }, auto, 'Download a backup automatically, once a day when this app is open'),
       el('p', { id: 'last-backup', class: 'muted', role: 'status' })),
-    restoreSection());
+    restoreSection(),
+    spreadsheetSection(),
+    el('section', {}, el('h3', {}, 'Milestones'),
+      el('p', {}, 'Changes apply to every project, for everyone. The weights must total 100.'),
+      milestoneForm(), el('p', { id: 'milestone-note', role: 'status' })),
+    el('section', {}, el('h3', {}, 'Appearance'), el('label', { class: 'check' }, dark, 'Dark mode on this device')));
   showLastBackup();
+  if (focused.isConnected) focused.focus();
 }
 
 // Shown when saved data is unreadable: keep a copy, then take the online data or restore a backup.
@@ -498,6 +616,7 @@ function render() {
   else if (view === 'project' && project) renderDetail(project);
   else if (view === 'projects') renderList();
   else if (view === 'updates') renderUpdates();
+  else if (view === 'report') renderReport();
   else if (view === 'settings') renderSettings();
   else renderDashboard();
   for (const link of document.querySelectorAll('nav a')) {

@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl, whatsAppUrl } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl, whatsAppUrl, CSV_COLUMNS, csvProjects, toCsv, projectRows } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -84,6 +84,29 @@ assert.deepStrictEqual(select({ sort: 'update-old' }), ['Quiz App', 'Robot Arm',
 assert.deepStrictEqual(select({ sort: 'update-new' }), ['Solar Car', 'Robot Arm', 'Quiz App']);
 assert.deepStrictEqual(select({}), ['Robot Arm', 'Quiz App', 'Solar Car']);
 
+// The same project changed on two devices: everyone's notes, links, problems and ticks are kept without asking.
+const base = { id: 'p', title: 'P', mentor: '', lastUpdatedOn: null, milestones: [{ id: 'm1', done: false }, { id: 'm2', done: false }],
+  problems: [{ id: 'x', status: 'open' }], links: [{ label: 'old' }], updates: [{ note: 'first' }] };
+const never = () => assert.fail('nothing here should ask');
+const both = (here, there, answer = never, start = base) =>
+  mergeData({ projects: start ? [start] : [], settings: DEFAULT_SETTINGS }, { projects: [{ ...base, ...here }], settings: DEFAULT_SETTINGS },
+    { projects: [{ ...base, ...there }], settings: DEFAULT_SETTINGS }, answer).projects[0];
+assert.deepStrictEqual(both(
+  { updates: [{ note: 'first' }, { note: 'mine' }], links: [], problems: [{ id: 'x', status: 'resolved' }], mentor: 'M',
+    milestones: [{ id: 'm1', done: true }, { id: 'm2', done: false }], lastUpdatedOn: '2026-12-31' },
+  { updates: [{ note: 'first' }, { note: 'theirs' }], links: [{ label: 'old' }, { label: 'new' }], problems: [{ id: 'x', status: 'open' }, { id: 'y', status: 'open' }],
+    title: 'New title', milestones: [{ id: 'm1', done: false }, { id: 'm2', done: true }], lastUpdatedOn: '2026-12-30' }),
+{ id: 'p', title: 'New title', mentor: 'M', lastUpdatedOn: '2026-12-31', milestones: [{ id: 'm1', done: true }, { id: 'm2', done: true }],
+  problems: [{ id: 'x', status: 'resolved' }, { id: 'y', status: 'open' }], links: [{ label: 'new' }],
+  updates: [{ note: 'first' }, { note: 'theirs' }, { note: 'mine' }] });
+// Never synced before: shared notes are not doubled.
+assert.deepStrictEqual(both({ updates: [{ note: 'first' }, { note: 'mine' }] }, {}, never, null).updates, [{ note: 'first' }, { note: 'mine' }]);
+// Both changed the same details: asks once, and the notes are still combined.
+let questions = 0;
+const clash = both({ title: 'A', mentor: 'A', updates: [{ note: 'first' }, { note: 'mine' }] },
+  { title: 'B', mentor: 'B', updates: [{ note: 'first' }, { note: 'theirs' }] }, () => { questions += 1; return true; });
+assert.deepStrictEqual([clash.title, clash.mentor, clash.updates.length, questions], ['A', 'A', 3, 1]);
+
 // Updates screen: newest first across projects, and the later note first on the same day.
 const noted = (...updates) => ({ problems: [], updates: updates.map(([date, note]) => ({ date, note })) });
 const notes = [noted(['2026-12-29', 'a'], ['2026-12-31', 'b'], ['2026-12-31', 'c']), noted(), noted(['2026-12-30', 'd'])];
@@ -127,6 +150,9 @@ assert.strictEqual(callUrl('+00 00000-00001'), 'tel:+000000000001');
 assert.strictEqual(callUrl('(000) 0001'), 'tel:0000001');
 assert.strictEqual(callUrl('0000000001 / 0000000002'), 'tel:0000000001');
 assert.strictEqual(callUrl('ask mentor'), null);
+assert.strictEqual(callUrl('after 5pm 9800000001'), 'tel:9800000001');
+assert.strictEqual(callUrl('9800000001 9800000002'), 'tel:9800000001');
+assert.strictEqual(callUrl('+977 9800000001-9800000002'), 'tel:+9779800000001');
 assert.strictEqual(callUrl(''), null);
 
 // WhatsApp links: a Nepali mobile gets 977 once, other numbers need their own country code.
@@ -135,5 +161,27 @@ for (const phone of ['9800000001', '980-0000001', '+977 9800000001', '0097798000
 }
 assert.strictEqual(whatsAppUrl('+1 202 555 0100'), 'https://wa.me/12025550100');
 for (const phone of ['', 'ask mentor', '01-4000000', '98000', '+12']) assert.strictEqual(whatsAppUrl(phone), null, phone);
+
+// CSV import: quotes, commas, line breaks and Windows line ends; any bad row refuses the file.
+const heading = 'Title,Category,Leader,Leader phone,Member 2,Member 2 phone\r\n';
+assert.deepStrictEqual(csvProjects(`\uFEFF${heading}"Arm, ""big""\none",Robotics,Asha,+977 9800000001,Ravi,\r\n,,,,,\r\n Car ,,Mina,,,\r\n`), [
+  { title: 'Arm, "big"\none', category: 'Robotics', description: '', mentor: '', members: [
+    { name: 'Asha', role: '', phone: '+977 9800000001', isLeader: true }, { name: 'Ravi', role: '', phone: '', isLeader: false }] },
+  { title: 'Car', category: '', description: '', mentor: '', members: [{ name: 'Mina', role: '', phone: '', isLeader: true }] },
+]);
+for (const [text, message] of [
+  ['', /no "Title"/], ['Title;Leader\nA;B', /no "Title"/], [heading, /no projects/],
+  [`${heading}Good,,Asha,,,\n,,Ravi,,,`, /Row 3: the title/], [`${heading}Good,,,,,`, /Row 2: the leader/],
+  [`${heading}Good,,Asha,9.7798E+12,,`, /shortened the phone/], [`${heading}Good,,Asha,,,9800000001`, /"Member 2" is empty/],
+  [`${heading}Good,,Asha,,,,extra`, /more cells/], [`${heading}"Good,,Asha`, /quotation marks/], [`${heading}\uFFFD,,Asha,,,`, /UTF-8/],
+]) assert.throws(() => csvProjects(text), message, text);
+assert.throws(() => csvProjects(toCsv([CSV_COLUMNS])), /no projects/); // the template's headings are accepted
+
+// CSV export: quotes are safe, formulas do not run, phone numbers stay as typed.
+assert.strictEqual(toCsv([['a "b", c', '=1+1', '+977 98-1', '-x', null, 0]]), '\uFEFF"a ""b"", c","\'=1+1","+977 98-1","\'-x","","0"\r\n');
+const exported = projectRows([make(['m1'], { title: 'T', category: 'C', mentor: 'M', lastUpdatedOn: '2026-12-31', problems: [blocker],
+  members: [{ name: 'Ravi' }, { name: 'Asha', phone: '1', isLeader: true }] })], milestones, '2026-12-31');
+assert.deepStrictEqual(exported[1], ['T', 'Blocked', 10, 'C', 'Asha', '1', 'Ravi', 'M', 'No motor', '2026-12-31']);
+assert.strictEqual(exported[0].length, exported[1].length);
 
 console.log('logic tests passed');

@@ -1,8 +1,8 @@
 # Build Tracker
 
-**Done:** 14 of 14 must-have · 17 of 24 total
+**Done:** 14 of 14 must-have · 23 of 24 total
 
-**Next:** [S8 Contact, settings and CSV import](#s8-contact-settings-and-csv-import), due 6 Jan
+**Next:** [S10 Sign-in and shared sync](#s10-sign-in-and-shared-sync), due 6 Jan
 
 **Fest:** 14 Jan 2027
 
@@ -90,9 +90,9 @@ Due 6 Jan · [plan](plan.md#s8)
 
 | Status | ID | Feature |
 |--------|----|---------|
-| ⬜ Not started | [F17](featurelist.md#f17) | CSV import |
-| 🔵 In progress | [F18](featurelist.md#f18) | Quick contact (tapping the leader's number in the project list starts a call, with a WhatsApp link beside it; the numbers on the project page are not links yet) |
-| ⬜ Not started | [F19](featurelist.md#f19) | Edit milestone settings |
+| ✅ Done | [F17](featurelist.md#f17) | CSV import |
+| ✅ Done | [F18](featurelist.md#f18) | Quick contact |
+| ✅ Done | [F19](featurelist.md#f19) | Edit milestone settings |
 
 ### S10 Sign-in and shared sync
 
@@ -100,7 +100,7 @@ Due 6 Jan · [plan](plan.md#s10)
 
 | Status | ID | Feature |
 |--------|----|---------|
-| 🔵 In progress | [F24](featurelist.md#f24) | Sign-in and shared sync (site is live; shared list passes node tests/sync.test.js; the lead published the new Firebase rules on 30 Dec; waiting for a check with two accounts and the phone) |
+| 🔵 In progress | [F24](featurelist.md#f24) | Sign-in and shared sync (site is live; shared list passes node tests/sync.test.js; notes added to one project on two devices are both kept, checked with node tests/browser.js; the lead published the new Firebase rules on 30 Dec; waiting for a check with two accounts and the phone) |
 
 ---
 
@@ -112,9 +112,9 @@ Due 6 Jan · [plan](plan.md#s9)
 
 | Status | ID | Feature |
 |--------|----|---------|
-| ⬜ Not started | [F21](featurelist.md#f21) | Summary report |
-| ⬜ Not started | [F22](featurelist.md#f22) | CSV export |
-| ⬜ Not started | [F23](featurelist.md#f23) | Dark mode |
+| ✅ Done | [F21](featurelist.md#f21) | Summary report |
+| ✅ Done | [F22](featurelist.md#f22) | CSV export |
+| ✅ Done | [F23](featurelist.md#f23) | Dark mode |
 
 ---
 
@@ -137,3 +137,9 @@ Due 6 Jan · [plan](plan.md#s9)
 - **F15 Search:** 30 Dec, Brave: typing part of a title or member name narrows the list, and the search box keeps its cursor; node tests/logic.test.js. Code: `index.html`, `js/app.js`, `js/logic.js`, `css/style.css`.
 - **F16 Filter and sort:** 30 Dec, Brave: status and category filters combine with search, and progress sorts the list; choices stay after opening a project; no sideways scrolling at 360 and 1366 px; node tests/logic.test.js covers every sort order. Code: `index.html`, `js/app.js`, `js/logic.js`, `css/style.css`.
 - **F20 Automatic daily backup:** 30 Dec, Brave with a stand-in server: off by default; turning it on downloads a backup that loads again; reloading the same day downloads nothing more; a new day downloads again; node tests/logic.test.js and tests/sync.test.js. Code: `js/app.js`, `js/logic.js`, `js/sync.js`.
+- **F17 CSV import:** 30 Dec, node tests/browser.js in Brave: the template downloads; a bad row refuses the whole file and names the row; import asks first; titles already in the list are skipped; node tests/logic.test.js covers quotes, commas and damaged files. Code: `js/app.js`, `js/logic.js`.
+- **F18 Quick contact:** 30 Dec, node tests/browser.js in Brave: the leader's number in the list and every member's number on the project page have call and WhatsApp links; node tests/logic.test.js covers number formats. Not tried on a real phone. Code: `js/app.js`, `js/logic.js`, `css/style.css`.
+- **F19 Edit milestone settings:** 30 Dec, node tests/browser.js in Brave: names, weights and target dates save; weights that do not total 100 are refused; a redraw keeps half-typed changes. Code: `js/app.js`, `css/style.css`.
+- **F21 Summary report:** 30 Dec, node tests/browser.js in Brave: 30 projects print on one A4 page, also from dark mode and a phone width; no phone numbers. Code: `js/app.js`, `css/style.css`.
+- **F22 CSV export:** 30 Dec, node tests/browser.js in Brave: the file holds every project; node tests/logic.test.js covers quotes and formulas. Not opened in Excel. Code: `js/app.js`, `js/logic.js`.
+- **F23 Dark mode:** 30 Dec, node tests/browser.js in Brave: the choice survives reopening; screens looked at in Brave. Code: `js/app.js`, `css/style.css`.

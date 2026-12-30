@@ -71,7 +71,8 @@ For a new project, the 3 days count from the date it was added. Each status also
 3. **Project detail:** team, milestones, problems, links, update history.
 4. **Updates:** every project's update notes (yellow) and problems (red), newest first, read only.
 5. **Add/Edit project:** one short form.
-6. **Settings:** milestone dates, categories, export and import.
+6. **Settings:** milestone names, weights and dates, backup and restore, CSV export and import, dark mode.
+7. **Report:** one printable page for faculty, opened from the dashboard, without phone numbers.
 
 ## 9. Data model
 ```
@@ -92,7 +93,7 @@ Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories 
 - JSON export and import for backup.
 - Hosted free on GitHub Pages, or opened directly on the laptop.
 
-**Sync:** each device keeps its own copy, so it works offline after the first sign-in and syncs when it is back online. If the same project was changed on two devices, the app asks which version to keep.
+**Sync:** each device keeps its own copy, so it works offline after the first sign-in and syncs when it is back online. If the same project was changed on two devices, new notes, links, problems and ticks are kept from both; the app asks only when both changed the same detail, such as the title.
 
 ## 11. Non-functional requirements
 - Works from 360 px wide screens to desktop.

@@ -7,10 +7,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Run the app: open `index.html` in a browser. There is no build, lint or install step.
 - Run all tests: `node --test`
 - Run one test file: `node tests/store.test.js` (plain `node:assert` scripts)
+- Test every screen: `node tests/browser.js`, about 30 seconds, in a hidden Brave with made-up data and no access to the real database. `node --test` does not run it, so run it by hand after changing `js/app.js`, `js/sync.js` or the CSS.
 
 Scripts in `js/` share globals and load in the order listed in `index.html`. Files under test end with a `module.exports` guard so Node can load them.
 
-In `js/app.js`, `render()` picks the screen from the URL hash (`#/` for the dashboard, `#/projects`, `#/project/<id>`, `#/updates`, `#/new`, `#/edit/<id>`, `#/settings`). Make every data change through `commit()`, which saves before updating the screen's state, and build DOM with `el()`, which adds saved text as plain text. `parseData()` in `js/store.js` checks saved data and imported backups against `PROJECT_SHAPE` and `SETTINGS_SHAPE`; when adding a field, add it there too and fill it in for older data, or existing data will be refused. On the project page, change data through `updateProject()` and create forms with `addForm()`, which keeps half-typed text when the page redraws. Progress and status rules are pure functions in `js/logic.js` that take the milestones and today's date as arguments.
+In `js/app.js`, `render()` picks the screen from the URL hash (`#/` for the dashboard, `#/projects`, `#/project/<id>`, `#/updates`, `#/report`, `#/new`, `#/edit/<id>`, `#/settings`). Make every data change through `commit()`, which saves before updating the screen's state, and build DOM with `el()`, which adds saved text as plain text. `parseData()` in `js/store.js` checks saved data and imported backups against `PROJECT_SHAPE` and `SETTINGS_SHAPE`; when adding a field, add it there too and fill it in for older data, or existing data will be refused. On the project page, change data through `updateProject()` and create forms with `addForm()`, which keeps half-typed text when the page redraws. Progress and status rules are pure functions in `js/logic.js` that take the milestones and today's date as arguments.
 
 ## Where to look
 

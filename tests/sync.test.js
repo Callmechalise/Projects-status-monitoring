@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const online = { text: null, version: 0, beforeWrite: null };
 const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
 async function fetch(url, options) {
+  if (online.down) throw new Error('offline');
   if (url.includes('securetoken')) return reply(200, { id_token: 'T', refresh_token: 'R', expires_in: '3600' });
   assert.ok(url.includes('/documents/trackers/shared?') || url.endsWith('/documents/trackers/shared'), url);
   const document = () => ({ fields: { data: { stringValue: online.text } }, updateTime: `v${online.version}` });
@@ -88,6 +89,15 @@ const sync = async () => {
   await sync();
   assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Late', 'Five']);
   assert.strictEqual(JSON.parse(online.text).projects[0].mentor, 'From phone');
+
+  // No connection: the automatic backup still gets this device's data.
+  online.down = true;
+  add('Offline');
+  await run('sync()');
+  assert.strictEqual(run('syncBox.textContent'), 'Offline, saved on this device');
+  assert.strictEqual(run('backedUp'), run('JSON.stringify(state)'));
+  online.down = false;
+  await sync();
 
   // Moving from the old document per account: another person already started an empty shared one, nothing is deleted.
   const before = titles();
