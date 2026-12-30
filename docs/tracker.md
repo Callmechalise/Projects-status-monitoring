@@ -2,7 +2,7 @@
 
 **Done:** 14 of 14 must-have · 17 of 24 total
 
-**Next:** [S10 Sign-in and shared sync](#s10-sign-in-and-shared-sync), due 6 Jan
+**Next:** [S8 Contact, settings and CSV import](#s8-contact-settings-and-csv-import), due 6 Jan
 
 **Fest:** 14 Jan 2027
 
@@ -91,7 +91,7 @@ Due 6 Jan · [plan](plan.md#s8)
 | Status | ID | Feature |
 |--------|----|---------|
 | ⬜ Not started | [F17](featurelist.md#f17) | CSV import |
-| ⬜ Not started | [F18](featurelist.md#f18) | Quick contact |
+| 🔵 In progress | [F18](featurelist.md#f18) | Quick contact (tapping the leader's number in the project list starts a call; the WhatsApp link and the numbers on the project page are not built yet) |
 | ⬜ Not started | [F19](featurelist.md#f19) | Edit milestone settings |
 
 ### S10 Sign-in and shared sync

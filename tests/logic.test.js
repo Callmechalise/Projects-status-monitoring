@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -121,5 +121,12 @@ assert.strictEqual(isBackupDue('', listed, '2026-12-31'), true);
 assert.strictEqual(isBackupDue('2026-12-30', listed, '2026-12-31'), true);
 assert.strictEqual(isBackupDue('2026-12-31', listed, '2026-12-31'), false);
 assert.strictEqual(isBackupDue('', [], '2026-12-31'), false);
+
+// Call links: spaces and dashes go, and two numbers in one field are not joined together.
+assert.strictEqual(callUrl('+00 00000-00001'), 'tel:+000000000001');
+assert.strictEqual(callUrl('(000) 0001'), 'tel:0000001');
+assert.strictEqual(callUrl('0000000001 / 0000000002'), 'tel:0000000001');
+assert.strictEqual(callUrl('ask mentor'), null);
+assert.strictEqual(callUrl(''), null);
 
 console.log('logic tests passed');

@@ -126,6 +126,8 @@ function drawProjects() {
   const columns = ['Title', 'Status', 'Progress', 'Category', 'Leader', 'Phone', 'Mentor', 'Actions'];
   const rows = projects.map((project) => {
     const leader = project.members.find((member) => member.isLeader);
+    const call = leader && callUrl(leader.phone);
+    const phone = call ? el('a', { href: call, 'aria-label': `Call ${leader.name}, ${leader.phone}` }, leader.phone) : leader?.phone;
     const remove = el('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${project.title}` }, 'Delete');
     remove.addEventListener('click', () => deleteProject(project));
     const actions = el('div', { class: 'actions' },
@@ -134,7 +136,7 @@ function drawProjects() {
       el('a', { href: `#/project/${project.id}` }, project.title),
       statusBadge(projectStatus(project, state.settings.milestones, today())),
       progressBar(project),
-      project.category, leader?.name, leader?.phone, project.mentor, actions,
+      project.category, leader?.name, phone, project.mentor, actions,
     ];
     return el('tr', { role: 'row' },
       ...cells.map((cell, i) => el('td', { role: 'cell', 'data-label': columns[i] }, cell || '-')));

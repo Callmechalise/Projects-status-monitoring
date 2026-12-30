@@ -109,6 +109,12 @@ function isBackupDue(last, projects, today) {
   return last !== null && last !== today && projects.length > 0;
 }
 
+// Phone fields are free text: dials the first number in them, or returns null if there is none.
+function callUrl(phone) {
+  const number = phone.match(/\+?\s*\d[\d\s().-]*/)?.[0].replace(/[^\d+]/g, '');
+  return number ? `tel:${number}` : null;
+}
+
 // Links are typed or imported, so anything but http(s), such as javascript:, is refused.
 function isWebUrl(url) {
   try {
@@ -118,4 +124,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl };
