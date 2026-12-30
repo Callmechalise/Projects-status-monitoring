@@ -58,14 +58,14 @@ function selectProjects(projects, { search, status, category, sort }, milestones
   return sort ? found.sort(orders[sort]) : found;
 }
 
-// Every project's problems and update notes, newest first. Within a project and day, problems come first, then later notes.
+// Every project's problems and update notes, newest first. Those saved before times were recorded come last in their day.
 function allUpdates(projects) {
   return projects
     .flatMap((project) => [
-      ...project.problems.toReversed().map((problem) => ({ project, date: problem.createdOn, note: problem.text, problem })),
-      ...project.updates.toReversed().map(({ date, note }) => ({ project, date, note })),
+      ...project.problems.toReversed().map((problem) => ({ project, date: problem.createdOn, at: problem.at, note: problem.text, problem })),
+      ...project.updates.toReversed().map(({ date, at, note }) => ({ project, date, at, note })),
     ])
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.at ?? '').localeCompare(a.at ?? ''));
 }
 
 // Adds a typed category just before "Other" and returns the name to store on the project.

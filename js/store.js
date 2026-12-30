@@ -19,6 +19,8 @@ const isId = (value) => isText(value) && /^[\w-]+$/.test(value);
 const isFlag = (value) => typeof value === 'boolean';
 const isDate = (value) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const isDateOrNull = (value) => value === null || isDate(value);
+// Missing on updates and problems saved before times were recorded.
+const isTimeOrMissing = (value) => value === undefined || (isText(value) && !Number.isNaN(Date.parse(value)));
 const fits = (item, shape) => Object.entries(shape).every(([key, isValid]) => isValid(item?.[key]));
 const listOf = (shape) => (value) => Array.isArray(value) && value.every((item) => fits(item, shape));
 
@@ -28,11 +30,11 @@ const PROJECT_SHAPE = {
   members: listOf({ name: isText, role: isText, phone: isText, isLeader: isFlag }),
   milestones: listOf({ id: isId, done: isFlag, doneOn: isDateOrNull }),
   problems: listOf({
-    id: isId, text: isText, type: isText, blocking: isFlag, createdOn: isDate, resolvedOn: isDateOrNull,
+    id: isId, text: isText, type: isText, blocking: isFlag, createdOn: isDate, resolvedOn: isDateOrNull, at: isTimeOrMissing,
     status: (value) => ['open', 'resolved'].includes(value),
   }),
   links: listOf({ label: isText, url: isText }),
-  updates: listOf({ date: isDate, note: isText }),
+  updates: listOf({ date: isDate, note: isText, at: isTimeOrMissing }),
 };
 const SETTINGS_SHAPE = {
   festDate: isDate,

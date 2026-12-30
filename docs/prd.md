@@ -80,9 +80,9 @@ Project {
   id, title, category, description, mentor, addedOn, lastUpdatedOn
   members:    [{ name, role, phone, isLeader }]
   milestones: [{ id, done, doneOn }]
-  problems:   [{ id, text, type, blocking, status, createdOn, resolvedOn }]
+  problems:   [{ id, text, type, blocking, status, createdOn, at, resolvedOn }]
   links:      [{ label, url }]      // GitHub, Drive photos, demo video
-  updates:    [{ date, note }]
+  updates:    [{ date, at, note }]     // at: exact time, missing on older entries
 }
 Settings { festDate, milestones: [{ id, name, weight, targetDate }], categories }
 ```

@@ -381,6 +381,14 @@ async function runTests(browser, sitePort, googlePort) {
     const badges = await a.run("[...document.querySelectorAll('.badge')].map((node) => node.textContent + getComputedStyle(node).backgroundColor)");
     assert.deepStrictEqual([...new Set(badges)].sort(), ['Problemrgb(179, 38, 30)', 'Updatergb(255, 197, 61)']);
     assert.strictEqual(await a.run("app.querySelectorAll('form, input, button').length"), 0);
+    const [first, second] = await a.run('state.projects.slice(0, 2).map((project) => project.id)');
+    for (const [project, note] of [[second, 'one'], [first, 'two'], [second, 'three']]) {
+      await a.go(`#/project/${project}`);
+      await a.type('[name=note]', note);
+      await a.press('Add update');
+    }
+    await a.go('#/updates');
+    assert.deepStrictEqual((await a.list('.log .multiline')).slice(0, 3), ['three', 'two', 'one']);
   });
 
   await test('F22 CSV export holds every project', async () => {

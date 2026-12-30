@@ -258,7 +258,7 @@ function milestoneSection(project) {
 }
 
 function updateSection(project) {
-  const form = addForm('note', project.id, ({ updates }, { note }) => updates.push({ date: today(), note }));
+  const form = addForm('note', project.id, ({ updates }, { note }) => updates.push({ date: today(), at: new Date().toISOString(), note }));
   const items = project.updates.toReversed().map(({ date, note }) =>
     el('li', {}, el('div', { class: 'muted' }, showDate(date)), el('div', { class: 'multiline' }, note)));
   return el('section', {}, el('h3', {}, 'Updates'), form, el('ul', { class: 'log' }, ...items));
@@ -266,7 +266,7 @@ function updateSection(project) {
 
 function problemSection(project) {
   const form = addForm('problem', project.id, ({ problems }, { text, type, blocking }) => problems.push({
-    id: crypto.randomUUID(), text, type, blocking: Boolean(blocking), status: 'open', createdOn: today(), resolvedOn: null,
+    id: crypto.randomUUID(), text, type, blocking: Boolean(blocking), status: 'open', createdOn: today(), at: new Date().toISOString(), resolvedOn: null,
   }));
   const isOpen = (problem) => problem.status === 'open';
   const sorted = [...project.problems.filter(isOpen), ...project.problems.filter((problem) => !isOpen(problem))];

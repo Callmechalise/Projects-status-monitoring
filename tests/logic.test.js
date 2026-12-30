@@ -115,6 +115,12 @@ assert.strictEqual(allUpdates(notes)[2].project, notes[2]);
 notes[2].problems = [{ text: 'p', createdOn: '2026-12-30' }, { text: 'q', createdOn: '2027-01-01' }];
 assert.deepStrictEqual(allUpdates(notes).map(({ note }) => note), ['q', 'c', 'b', 'p', 'd', 'a']);
 assert.strictEqual(allUpdates(notes)[0].problem, notes[2].problems[1]);
+// Same day: the time decides across projects and kinds; entries without one come last.
+const timed = (time, note) => ({ date: '2026-12-31', at: `2026-12-31T${time}:00.000Z`, note });
+assert.deepStrictEqual(allUpdates([
+  { problems: [{ text: 'problem', createdOn: '2026-12-31', at: '2026-12-31T09:00:00.000Z' }], updates: [{ date: '2026-12-31', note: 'no time' }, timed('08:00', 'early')] },
+  { problems: [], updates: [timed('10:00', 'late')] },
+]).map(({ note }) => note), ['late', 'problem', 'early', 'no time']);
 
 // Sync: each side's changes survive; only a project changed on both sides asks.
 const data = (list, extra = {}) => ({ projects: list, settings: { ...DEFAULT_SETTINGS, ...extra } });
