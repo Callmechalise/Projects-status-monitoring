@@ -58,6 +58,35 @@
     </form>
   </template>
 
+  <template id="list-controls-template">
+    <div id="list-controls" role="search">
+      <label>Search
+        <input name="search" type="search" placeholder="Title or member name">
+      </label>
+      <label>Status
+        <select name="status">
+          <option value="">All</option>
+          <option>Blocked</option>
+          <option>At risk</option>
+          <option>On track</option>
+          <option>Ready</option>
+        </select>
+      </label>
+      <label>Category
+        <select name="category"></select>
+      </label>
+      <label>Sort by
+        <select name="sort">
+          <option value="">Order added</option>
+          <option value="progress-low">Progress, lowest first</option>
+          <option value="progress-high">Progress, highest first</option>
+          <option value="update-old">Last update, oldest first</option>
+          <option value="update-new">Last update, newest first</option>
+        </select>
+      </label>
+    </div>
+  </template>
+
   <template id="member-template">
     <div class="member">
       <label>Name

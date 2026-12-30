@@ -74,18 +74,57 @@ function renderDashboard() {
         : el('p', {}, state.projects.length ? 'No project needs attention today.' : 'No projects yet.')));
 }
 
+// Made once and reused, so the choices stay after opening a project or a redraw.
+let listControls;
+
+function listField(name) {
+  return listControls.querySelector(`[name=${name}]`);
+}
+
+function fillListControls() {
+  if (!listControls) {
+    listControls = document.getElementById('list-controls-template').content.cloneNode(true).querySelector('div');
+    listControls.addEventListener('input', drawProjects);
+  }
+  const category = listField('category');
+  const chosen = category.value;
+  // Projects can keep a category that was since removed from settings.
+  const names = new Set([...state.settings.categories, ...state.projects.map((project) => project.category)].filter(Boolean));
+  category.replaceChildren(el('option', { value: '' }, 'All'), ...[...names].map((name) => el('option', { value: name }, name)));
+  category.value = names.has(chosen) ? chosen : '';
+}
+
 function renderList() {
   const top = el('div', { class: 'top' },
-    el('h2', {}, `Projects (${state.projects.length})`),
+    el('h2', { id: 'project-count', role: 'status' }),
     el('a', { class: 'button primary', href: '#/new' }, 'Add project'));
   if (!state.projects.length) {
+    top.firstChild.textContent = 'Projects (0)';
     app.replaceChildren(top, el('p', {}, 'No projects yet.'));
+    return;
+  }
+  const focused = document.activeElement;
+  fillListControls();
+  app.replaceChildren(top, listControls, el('div', { id: 'project-rows' }));
+  drawProjects();
+  if (focused.isConnected) focused.focus();
+}
+
+// Redraws only the results, so the search box keeps its cursor while typing.
+function drawProjects() {
+  const choice = Object.fromEntries(['search', 'status', 'category', 'sort'].map((name) => [name, listField(name).value]));
+  const projects = selectProjects(state.projects, choice, state.settings.milestones, today());
+  const total = state.projects.length;
+  document.getElementById('project-count').textContent = `Projects (${projects.length < total ? `${projects.length} of ` : ''}${total})`;
+  const results = document.getElementById('project-rows');
+  if (!projects.length) {
+    results.replaceChildren(el('p', {}, 'No projects match. Change the search or filters.'));
     return;
   }
 
   // Explicit roles: the phone layout changes display, which can drop table semantics.
   const columns = ['Title', 'Status', 'Progress', 'Category', 'Leader', 'Phone', 'Mentor', 'Actions'];
-  const rows = state.projects.map((project) => {
+  const rows = projects.map((project) => {
     const leader = project.members.find((member) => member.isLeader);
     const remove = el('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${project.title}` }, 'Delete');
     remove.addEventListener('click', () => deleteProject(project));
@@ -100,7 +139,7 @@ function renderList() {
     return el('tr', { role: 'row' },
       ...cells.map((cell, i) => el('td', { role: 'cell', 'data-label': columns[i] }, cell || '-')));
   });
-  app.replaceChildren(top, el('table', { role: 'table' },
+  results.replaceChildren(el('table', { role: 'table' },
     el('thead', { role: 'rowgroup' }, el('tr', { role: 'row' },
       ...columns.map((name) => el('th', { role: 'columnheader', scope: 'col' }, name)))),
     el('tbody', { role: 'rowgroup' }, ...rows)));

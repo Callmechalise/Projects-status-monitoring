@@ -49,6 +49,9 @@ th { white-space: nowrap; }
 td:not([data-label="Status"], [data-label="Progress"], [data-label="Actions"]) { min-width: 7.5rem; overflow-wrap: anywhere; }
 td .actions { flex-wrap: nowrap; }
 
+#list-controls { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; }
+#list-controls label { min-width: 0; }
+
 form { display: grid; gap: 1rem; max-width: 60rem; }
 label { display: grid; gap: 0.25rem; }
 input, select, textarea {
@@ -103,6 +106,7 @@ section form { gap: 0.75rem; }
 @media (max-width: 64rem) {
   .columns { grid-template-columns: 1fr; }
   .boxes { grid-template-columns: 1fr 1fr; }
+  #list-controls { grid-template-columns: 1fr 1fr; }
   .member { grid-template-columns: 1fr; padding-bottom: 1rem; border-bottom: 1px solid #d5d9e0; }
   table, tbody, tr, td { display: block; }
   table { background: none; }

@@ -40,6 +40,24 @@ function dashboardSummary(projects, settings, today) {
   };
 }
 
+// The project list's search, filters and order. An empty value means no search, no filter or the order added.
+function selectProjects(projects, { search, status, category, sort }, milestones, today) {
+  const wanted = search.trim().toLowerCase();
+  const found = projects.filter((project) =>
+    [project.title, ...project.members.map(({ name }) => name)].some((text) => text.toLowerCase().includes(wanted))
+    && (!status || projectStatus(project, milestones, today).name === status)
+    && (!category || project.category === category));
+  const progress = (project) => projectProgress(project, milestones);
+  const updated = (project) => Date.parse(project.lastUpdatedOn ?? project.addedOn);
+  const orders = {
+    'progress-low': (a, b) => progress(a) - progress(b),
+    'progress-high': (a, b) => progress(b) - progress(a),
+    'update-old': (a, b) => updated(a) - updated(b),
+    'update-new': (a, b) => updated(b) - updated(a),
+  };
+  return sort ? found.sort(orders[sort]) : found;
+}
+
 // Every project's problems and update notes, newest first. Within a project and day, problems come first, then later notes.
 function allUpdates(projects) {
   return projects
@@ -95,4 +113,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, allUpdates, addCategory, mergeData };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData };

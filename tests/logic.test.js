@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, allUpdates, addCategory, mergeData } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -64,6 +64,25 @@ assert.strictEqual(addCategory(settings, ' Robotics '), 'Robotics');
 assert.strictEqual(addCategory(settings, 'robotics'), 'Robotics');
 assert.strictEqual(addCategory(settings, '  '), 'Other');
 assert.deepStrictEqual(settings.categories, ['Hardware', 'Robotics', 'Other']);
+
+// Project list: search by title or member name, filters combine, and sorting leaves the saved order alone.
+const listed = [
+  make(['m1'], { title: 'Robot Arm', category: 'Hardware', members: [{ name: 'Asha' }], lastUpdatedOn: '2026-12-30' }),
+  make([], { title: 'Quiz App', category: 'Software', members: [{ name: 'Ravi' }, { name: 'Robin' }], problems: [blocker] }),
+  make(['m1', 'm2'], { title: 'Solar Car', category: 'Hardware', members: [{ name: 'Mina' }], lastUpdatedOn: '2026-12-31' }),
+];
+const select = (choice) => selectProjects(listed, { search: '', status: '', category: '', sort: '', ...choice }, milestones, '2026-12-31')
+  .map(({ title }) => title);
+assert.deepStrictEqual(select({}), ['Robot Arm', 'Quiz App', 'Solar Car']);
+assert.deepStrictEqual(select({ search: ' ROB ' }), ['Robot Arm', 'Quiz App']);
+assert.deepStrictEqual(select({ search: 'nobody' }), []);
+assert.deepStrictEqual(select({ status: 'Blocked' }), ['Quiz App']);
+assert.deepStrictEqual(select({ category: 'Hardware', search: 'mina' }), ['Solar Car']);
+assert.deepStrictEqual(select({ sort: 'progress-low' }), ['Quiz App', 'Robot Arm', 'Solar Car']);
+assert.deepStrictEqual(select({ sort: 'progress-high' }), ['Solar Car', 'Robot Arm', 'Quiz App']);
+assert.deepStrictEqual(select({ sort: 'update-old' }), ['Quiz App', 'Robot Arm', 'Solar Car']); // never updated: uses addedOn
+assert.deepStrictEqual(select({ sort: 'update-new' }), ['Solar Car', 'Robot Arm', 'Quiz App']);
+assert.deepStrictEqual(select({}), ['Robot Arm', 'Quiz App', 'Solar Car']);
 
 // Updates screen: newest first across projects, and the later note first on the same day.
 const noted = (...updates) => ({ problems: [], updates: updates.map(([date, note]) => ({ date, note })) });
