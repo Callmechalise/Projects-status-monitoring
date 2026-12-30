@@ -106,6 +106,16 @@ function renderList() {
     el('tbody', { role: 'rowgroup' }, ...rows)));
 }
 
+function renderUpdates() {
+  const updates = allUpdates(state.projects);
+  const items = updates.map(({ project, date, note }) => el('li', {},
+    el('div', {}, el('a', { href: `#/project/${project.id}` }, project.title)),
+    el('div', { class: 'muted' }, showDate(date)), el('div', { class: 'multiline' }, note)));
+  app.replaceChildren(
+    el('div', { class: 'top' }, el('h2', {}, `Updates (${updates.length})`)),
+    el('section', {}, items.length ? el('ul', { class: 'log' }, ...items) : el('p', {}, 'No updates yet.')));
+}
+
 function deleteProject({ id, title }) {
   if (!confirm(`Delete "${title}" and everything recorded for it? This cannot be undone.`)) return;
   commit((next) => { next.projects = next.projects.filter((project) => project.id !== id); });
@@ -164,7 +174,9 @@ function milestoneSection(project) {
     box.addEventListener('change', () => setMilestone(project.id, id, box.checked));
     return el('label', { class: 'milestone' }, box, el('span', {}, `${name} (${weight}%)`),
       el('span', { class: 'muted' }, done ? `Done ${showDate(doneOn)}` : `Due ${showDate(targetDate)}`));
-  }));
+  }),
+  // Each tick is already saved, so this only leaves the page.
+  el('a', { class: 'button primary', href: '#/projects' }, 'Done'));
 }
 
 function updateSection(project) {
@@ -406,6 +418,7 @@ function render() {
   else if (view === 'edit' && project) renderForm(project);
   else if (view === 'project' && project) renderDetail(project);
   else if (view === 'projects') renderList();
+  else if (view === 'updates') renderUpdates();
   else if (view === 'settings') renderSettings();
   else renderDashboard();
   for (const link of document.querySelectorAll('nav a')) {

@@ -40,6 +40,13 @@ function dashboardSummary(projects, settings, today) {
   };
 }
 
+// Every project's updates, newest first. Later notes come first within a project and day.
+function allUpdates(projects) {
+  return projects
+    .flatMap((project) => project.updates.toReversed().map(({ date, note }) => ({ project, date, note })))
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
 // Adds a typed category just before "Other" and returns the name to store on the project.
 function addCategory(settings, typed) {
   const name = typed.trim();
@@ -85,4 +92,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, addCategory, mergeData };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, allUpdates, addCategory, mergeData };

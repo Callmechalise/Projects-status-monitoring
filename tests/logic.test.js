@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, addCategory, mergeData } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, allUpdates, addCategory, mergeData } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -64,6 +64,12 @@ assert.strictEqual(addCategory(settings, ' Robotics '), 'Robotics');
 assert.strictEqual(addCategory(settings, 'robotics'), 'Robotics');
 assert.strictEqual(addCategory(settings, '  '), 'Other');
 assert.deepStrictEqual(settings.categories, ['Hardware', 'Robotics', 'Other']);
+
+// Updates screen: newest first across projects, and the later note first on the same day.
+const noted = (...updates) => ({ updates: updates.map(([date, note]) => ({ date, note })) });
+const notes = [noted(['2026-12-29', 'a'], ['2026-12-31', 'b'], ['2026-12-31', 'c']), noted(), noted(['2026-12-30', 'd'])];
+assert.deepStrictEqual(allUpdates(notes).map(({ note }) => note), ['c', 'b', 'd', 'a']);
+assert.strictEqual(allUpdates(notes)[2].project, notes[2]);
 
 // Sync: each side's changes survive; only a project changed on both sides asks.
 const data = (list, extra = {}) => ({ projects: list, settings: { ...DEFAULT_SETTINGS, ...extra } });
