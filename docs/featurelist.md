@@ -13,7 +13,7 @@
 | <a id="f03"></a>F03 | Milestone checklist | Ticking a milestone records the date and updates progress; Done returns to the project list with the ticks saved |
 | <a id="f04"></a>F04 | Progress bar | Shows the weighted percentage on list and detail screens |
 | <a id="f05"></a>F05 | Automatic status | Follows the status rules in the PRD |
-| <a id="f06"></a>F06 | Update log | A dated note can be added; newest appears first; "last updated" changes; a read-only Updates screen lists every project's notes, newest first |
+| <a id="f06"></a>F06 | Update log | A dated note can be added; newest appears first; "last updated" changes; a read-only Updates screen lists every project's notes (yellow) and problems (red), newest first |
 | <a id="f07"></a>F07 | Problems and help | Add a problem with type (hardware, budget, technical, team, other), mark as blocking, resolve it |
 | <a id="f08"></a>F08 | Proof links | Add labelled GitHub, photo and video links that open in a new tab |
 | <a id="f09"></a>F09 | Dashboard | Shows status counts, average progress and days left to 14 Jan |

@@ -108,9 +108,12 @@ function renderList() {
 
 function renderUpdates() {
   const updates = allUpdates(state.projects);
-  const items = updates.map(({ project, date, note }) => el('li', {},
-    el('div', {}, el('a', { href: `#/project/${project.id}` }, project.title)),
-    el('div', { class: 'muted' }, showDate(date)), el('div', { class: 'multiline' }, note)));
+  const items = updates.map(({ project, date, note, problem }) => el('li', {},
+    el('div', { class: 'heading' },
+      problem ? el('span', { class: 'badge blocked' }, 'Problem') : el('span', { class: 'badge at-risk' }, 'Update'),
+      el('a', { href: `#/project/${project.id}` }, project.title)),
+    el('div', { class: 'muted' }, [showDate(date), problem?.type, problem?.blocking && 'blocking',
+      problem?.resolvedOn && `resolved ${showDate(problem.resolvedOn)}`].filter(Boolean).join(', ')), el('div', { class: 'multiline' }, note)));
   app.replaceChildren(
     el('div', { class: 'top' }, el('h2', {}, `Updates (${updates.length})`)),
     el('section', {}, items.length ? el('ul', { class: 'log' }, ...items) : el('p', {}, 'No updates yet.')));

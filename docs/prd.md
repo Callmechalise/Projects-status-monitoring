@@ -69,7 +69,7 @@ For a new project, the 3 days count from the date it was added. Each status also
 1. **Dashboard:** count of projects per status, average progress, days left, "Needs attention" list.
 2. **Projects:** cards on phones, table on laptops, with search, filter and sort.
 3. **Project detail:** team, milestones, problems, links, update history.
-4. **Updates:** every project's update notes, newest first, read only.
+4. **Updates:** every project's update notes (yellow) and problems (red), newest first, read only.
 5. **Add/Edit project:** one short form.
 6. **Settings:** milestone dates, categories, export and import.
 

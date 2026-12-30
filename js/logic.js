@@ -40,10 +40,13 @@ function dashboardSummary(projects, settings, today) {
   };
 }
 
-// Every project's updates, newest first. Later notes come first within a project and day.
+// Every project's problems and update notes, newest first. Within a project and day, problems come first, then later notes.
 function allUpdates(projects) {
   return projects
-    .flatMap((project) => project.updates.toReversed().map(({ date, note }) => ({ project, date, note })))
+    .flatMap((project) => [
+      ...project.problems.toReversed().map((problem) => ({ project, date: problem.createdOn, note: problem.text, problem })),
+      ...project.updates.toReversed().map(({ date, note }) => ({ project, date, note })),
+    ])
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 

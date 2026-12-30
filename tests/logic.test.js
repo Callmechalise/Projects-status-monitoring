@@ -66,10 +66,13 @@ assert.strictEqual(addCategory(settings, '  '), 'Other');
 assert.deepStrictEqual(settings.categories, ['Hardware', 'Robotics', 'Other']);
 
 // Updates screen: newest first across projects, and the later note first on the same day.
-const noted = (...updates) => ({ updates: updates.map(([date, note]) => ({ date, note })) });
+const noted = (...updates) => ({ problems: [], updates: updates.map(([date, note]) => ({ date, note })) });
 const notes = [noted(['2026-12-29', 'a'], ['2026-12-31', 'b'], ['2026-12-31', 'c']), noted(), noted(['2026-12-30', 'd'])];
 assert.deepStrictEqual(allUpdates(notes).map(({ note }) => note), ['c', 'b', 'd', 'a']);
 assert.strictEqual(allUpdates(notes)[2].project, notes[2]);
+notes[2].problems = [{ text: 'p', createdOn: '2026-12-30' }, { text: 'q', createdOn: '2027-01-01' }];
+assert.deepStrictEqual(allUpdates(notes).map(({ note }) => note), ['q', 'c', 'b', 'p', 'd', 'a']);
+assert.strictEqual(allUpdates(notes)[0].problem, notes[2].problems[1]);
 
 // Sync: each side's changes survive; only a project changed on both sides asks.
 const data = (list, extra = {}) => ({ projects: list, settings: { ...DEFAULT_SETTINGS, ...extra } });
