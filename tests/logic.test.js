@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl } = require('../js/logic.js');
+const { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl, whatsAppUrl } = require('../js/logic.js');
 const { DEFAULT_SETTINGS } = require('../js/store.js');
 
 const milestones = DEFAULT_SETTINGS.milestones;
@@ -128,5 +128,12 @@ assert.strictEqual(callUrl('(000) 0001'), 'tel:0000001');
 assert.strictEqual(callUrl('0000000001 / 0000000002'), 'tel:0000000001');
 assert.strictEqual(callUrl('ask mentor'), null);
 assert.strictEqual(callUrl(''), null);
+
+// WhatsApp links: a Nepali mobile gets 977 once, other numbers need their own country code.
+for (const phone of ['9800000001', '980-0000001', '+977 9800000001', '009779800000001', '9779800000001', '9800000001 / 9800000002']) {
+  assert.strictEqual(whatsAppUrl(phone), 'https://wa.me/9779800000001', phone);
+}
+assert.strictEqual(whatsAppUrl('+1 202 555 0100'), 'https://wa.me/12025550100');
+for (const phone of ['', 'ask mentor', '01-4000000', '98000', '+12']) assert.strictEqual(whatsAppUrl(phone), null, phone);
 
 console.log('logic tests passed');

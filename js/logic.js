@@ -109,10 +109,20 @@ function isBackupDue(last, projects, today) {
   return last !== null && last !== today && projects.length > 0;
 }
 
-// Phone fields are free text: dials the first number in them, or returns null if there is none.
+// Phone fields are free text: takes the first number in them, if any.
+function firstNumber(phone) {
+  return phone.match(/\+?\s*\d[\d\s().-]*/)?.[0].replace(/[^\d+]/g, '') ?? '';
+}
+
 function callUrl(phone) {
-  const number = phone.match(/\+?\s*\d[\d\s().-]*/)?.[0].replace(/[^\d+]/g, '');
+  const number = firstNumber(phone);
   return number ? `tel:${number}` : null;
+}
+
+// WhatsApp needs the country code. Only Nepali mobile numbers get one added; guessing for others could message a stranger.
+function whatsAppUrl(phone) {
+  const number = firstNumber(phone).replace(/^00/, '+').replace(/^(?:977)?(9[678]\d{8})$/, '+977$1');
+  return /^\+\d{8,15}$/.test(number) ? `https://wa.me/${number.slice(1)}` : null;
 }
 
 // Links are typed or imported, so anything but http(s), such as javascript:, is refused.
@@ -124,4 +134,4 @@ function isWebUrl(url) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl };
+if (typeof module !== 'undefined') module.exports = { projectProgress, projectStatus, isWebUrl, dashboardSummary, selectProjects, allUpdates, addCategory, mergeData, isBackupDue, callUrl, whatsAppUrl };

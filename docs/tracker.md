@@ -91,7 +91,7 @@ Due 6 Jan · [plan](plan.md#s8)
 | Status | ID | Feature |
 |--------|----|---------|
 | ⬜ Not started | [F17](featurelist.md#f17) | CSV import |
-| 🔵 In progress | [F18](featurelist.md#f18) | Quick contact (tapping the leader's number in the project list starts a call; the WhatsApp link and the numbers on the project page are not built yet) |
+| 🔵 In progress | [F18](featurelist.md#f18) | Quick contact (tapping the leader's number in the project list starts a call, with a WhatsApp link beside it; the numbers on the project page are not links yet) |
 | ⬜ Not started | [F19](featurelist.md#f19) | Edit milestone settings |
 
 ### S10 Sign-in and shared sync

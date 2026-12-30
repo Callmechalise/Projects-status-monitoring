@@ -127,7 +127,10 @@ function drawProjects() {
   const rows = projects.map((project) => {
     const leader = project.members.find((member) => member.isLeader);
     const call = leader && callUrl(leader.phone);
-    const phone = call ? el('a', { href: call, 'aria-label': `Call ${leader.name}, ${leader.phone}` }, leader.phone) : leader?.phone;
+    const chat = leader && whatsAppUrl(leader.phone);
+    const phone = call ? el('div', { class: 'phone' },
+      el('a', { href: call, 'aria-label': `Call ${leader.name}, ${leader.phone}` }, leader.phone),
+      ...(chat ? [el('a', { href: chat, target: '_blank', rel: 'noopener noreferrer', 'aria-label': `WhatsApp ${leader.name}` }, 'WhatsApp')] : [])) : leader?.phone;
     const remove = el('button', { type: 'button', class: 'danger', 'aria-label': `Delete ${project.title}` }, 'Delete');
     remove.addEventListener('click', () => deleteProject(project));
     const actions = el('div', { class: 'actions' },
