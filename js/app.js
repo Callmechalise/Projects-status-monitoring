@@ -335,7 +335,7 @@ function restoreSection() {
     input.value = '';
   });
   return el('section', {}, el('h3', {}, 'Restore a backup'),
-    el('p', {}, 'This replaces everything, on this device and online. You are asked to confirm first.'),
+    el('p', {}, 'This replaces everything, for everyone who signs in. You are asked to confirm first.'),
     el('label', {}, 'Backup file', input));
 }
 

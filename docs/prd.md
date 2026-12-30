@@ -2,7 +2,7 @@
 
 **Linked docs:** [Feature list](featurelist.md) (what) · [Plan](plan.md) (when and how) · [Tracker](tracker.md) (current state)
 
-**Owner:** Showcase lead (also the builder and only user)
+**Owner:** Showcase lead (also the builder)
 **Fest date:** Thu 14 January 2027
 **Written:** 29 December 2026
 
@@ -22,14 +22,16 @@ A simple, responsive web tracker that answers, within a minute:
 - By 13 January, every project is Ready or has a known fallback plan.
 
 ## 3. User
-One user: the showcase lead, who signs in on each device. Teams do not log in. The lead collects updates by visit, call or chat and enters them.
+The showcase lead, and the few people the lead gives an account. Everyone who signs in sees and can change the same projects. Updates are collected by visit, call or chat and entered.
 
 ## 4. Scope
 **In scope (before the fest):** project and team details, milestones and progress, problems and help requests, proof-of-work links, dashboard, search and filters, backup.
 
-**Out of scope:** team accounts and self-service, judging and scoring, fest-day stall management, file uploads, automatic notifications, a custom backend server.
+**Out of scope:** separate roles or private project lists, team self-service, judging and scoring, fest-day stall management, file uploads, automatic notifications, a custom backend server.
 
 **Changed 29 December 2026:** admin sign-in and sync between phone and laptop were added, using Firebase.
+
+**Changed 30 December 2026:** several accounts can share one project list. The lead allows each account in the Firebase rules.
 
 ## 5. Core workflow
 1. Add projects (by form or CSV import).

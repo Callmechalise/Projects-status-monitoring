@@ -8,6 +8,7 @@ const online = { text: null, version: 0, beforeWrite: null };
 const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
 async function fetch(url, options) {
   if (url.includes('securetoken')) return reply(200, { id_token: 'T', refresh_token: 'R', expires_in: '3600' });
+  assert.ok(url.includes('/documents/trackers/shared?') || url.endsWith('/documents/trackers/shared'), url);
   const document = () => ({ fields: { data: { stringValue: online.text } }, updateTime: `v${online.version}` });
   if (options.method !== 'PATCH') {
     return online.text === null ? reply(404, { error: { message: 'Not found.', status: 'NOT_FOUND' } }) : reply(200, document());
@@ -86,6 +87,30 @@ const sync = async () => {
   await sync();
   assert.deepStrictEqual(titles(), ['One', 'Two', 'Three', 'Four', 'Late', 'Five']);
   assert.strictEqual(JSON.parse(online.text).projects[0].mentor, 'From phone');
+
+  // Moving from the old document per account: another person already started an empty shared one, nothing is deleted.
+  const before = titles();
+  saved['showcase-synced'] = JSON.stringify({ uid: 'admin', text: saved['showcase-tracker'] });
+  online.text = run('JSON.stringify({ projects: [], settings: DEFAULT_SETTINGS })');
+  online.version += 1;
+  await sync();
+  assert.deepStrictEqual(titles(), before);
+
+  // Another account on another device sees every project, and its own new one reaches the first account.
+  const first = { ...saved };
+  const switchTo = (device, uid) => {
+    for (const key of Object.keys(saved)) delete saved[key];
+    Object.assign(saved, device);
+    run(`session = { uid: '${uid}', refreshToken: 'R' }; idToken = null; state = loadState();`);
+  };
+  switchTo({}, 'b');
+  await sync();
+  assert.deepStrictEqual(run('state.projects.map(({ title }) => title).join()'), before.join());
+  add('From B');
+  await sync();
+  switchTo(first, 'admin');
+  await sync();
+  assert.deepStrictEqual(run('state.projects.map(({ title }) => title).join()'), [...before, 'From B'].join());
 
   // The offline copy must hold every file the page loads.
   const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');

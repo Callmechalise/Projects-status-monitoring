@@ -51,7 +51,7 @@ Progress is recorded only in the tracker, not here. A feature is finished when i
 - Rules: [screens](prd.md#8-screens), [core workflow](prd.md#5-core-workflow)
 - CSV import comes after the 2 January entry, so that entry is by form. Move F17 into P0 if typing about 30 projects is too slow.
 
-### <a id="s10"></a>S10: Admin sign-in and sync (added 29 Dec)
+### <a id="s10"></a>S10: Sign-in and shared sync (added 29 Dec, shared from 30 Dec)
 - Features: [F24](featurelist.md#f24)
 - Rules: [technical approach](prd.md#10-technical-approach)
 - Build: `js/cloud.js`, `js/sync.js`, `firestore.rules`; then put the app at a web address the phone can open.

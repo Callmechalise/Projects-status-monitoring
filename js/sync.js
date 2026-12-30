@@ -15,15 +15,16 @@ function loadSynced() {
   // Without local data, an old synced copy would make every project look deleted here.
   if (localStorage.getItem(STORAGE_KEY) === null) return nothing;
   try {
-    const { uid, text } = JSON.parse(localStorage.getItem(SYNCED_KEY));
-    return uid === session.uid ? parseData(text) : nothing;
+    // A copy synced with another document, such as the old one per account, would make projects look deleted.
+    const { source, text } = JSON.parse(localStorage.getItem(SYNCED_KEY));
+    return source === SHARED_DOCUMENT ? parseData(text) : nothing;
   } catch {
     return nothing;
   }
 }
 
 function saveSynced(text) {
-  localStorage.setItem(SYNCED_KEY, JSON.stringify({ uid: session.uid, text }));
+  localStorage.setItem(SYNCED_KEY, JSON.stringify({ source: SHARED_DOCUMENT, text }));
 }
 
 function askKeepMine(title, here, there) {

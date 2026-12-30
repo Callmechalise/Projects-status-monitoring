@@ -1,5 +1,7 @@
 // Public identifiers, safe in page code: access is decided by the sign-in and firestore.rules.
 const FIREBASE = { apiKey: 'AIzaSyBS-OTtT3gXXnV8BReiY3ILoEUVOZgStSM', projectId: 'project-tracker-b65b8' };
+// Everyone who signs in shares this one document.
+const SHARED_DOCUMENT = 'trackers/shared';
 const SESSION_KEY = 'showcase-session';
 
 let session = readSession();
@@ -62,7 +64,7 @@ async function getToken() {
 }
 
 async function callDocument(query, options = {}) {
-  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/trackers/${session.uid}${query}`;
+  const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/${SHARED_DOCUMENT}${query}`;
   const token = await getToken();
   return callGoogle(url, { ...options, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } });
 }

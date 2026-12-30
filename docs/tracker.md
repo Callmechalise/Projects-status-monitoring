@@ -2,7 +2,7 @@
 
 **Done:** 14 of 14 must-have · 14 of 24 total
 
-**Next:** [S10 Admin sign-in and sync](#s10-admin-sign-in-and-sync), due 6 Jan
+**Next:** [S10 Sign-in and shared sync](#s10-sign-in-and-shared-sync), due 6 Jan
 
 **Fest:** 14 Jan 2027
 
@@ -94,13 +94,13 @@ Due 6 Jan · [plan](plan.md#s8)
 | ⬜ Not started | [F18](featurelist.md#f18) | Quick contact |
 | ⬜ Not started | [F19](featurelist.md#f19) | Edit milestone settings |
 
-### S10 Admin sign-in and sync
+### S10 Sign-in and shared sync
 
 Due 6 Jan · [plan](plan.md#s10)
 
 | Status | ID | Feature |
 |--------|----|---------|
-| 🔵 In progress | [F24](featurelist.md#f24) | Admin sign-in and sync (real sign-in works on the laptop; waiting for GitHub Pages and a check on the phone) |
+| 🔵 In progress | [F24](featurelist.md#f24) | Sign-in and shared sync (site is live; shared list passes node tests/sync.test.js; the lead published the new Firebase rules on 30 Dec; waiting for a check with two accounts and the phone) |
 
 ---
 
